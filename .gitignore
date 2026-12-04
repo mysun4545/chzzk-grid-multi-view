@@ -1,0 +1,18 @@
+# Chrome이 압축해제된 확장 프로그램을 로드할 때 자동 생성하는 폴더
+_metadata/
+
+# 운영체제·OneDrive 자동 생성 파일
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 편집기·도구 개인 설정
+.vscode/
+.claude/settings.local.json
+
+# 실수로 만든 키 파일 방지
+.env
+*.pem
+
+# 🔑 개인 키가 들어 있는 설정 파일 (견본은 config.example.js)
+config.js
