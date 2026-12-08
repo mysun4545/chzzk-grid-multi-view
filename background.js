@@ -58,6 +58,8 @@ const BACKUP_PREFERENCES = {
   chatMode: (value) => ['side', 'cell', 'off'].includes(value),
   audioMode: (value) => ['solo', 'mix'].includes(value),
   hypeAutoAudio: (value) => typeof value === 'boolean',
+  hypeMode: (value) => ['on', 'auto', 'off'].includes(value),
+  thermoVisible: (value) => typeof value === 'boolean',
   gridTrackSizes: isValidTrackSizes,
 };
 const CONTEXT_MENU_ID = 'chzzk-grid-add';

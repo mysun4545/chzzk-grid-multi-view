@@ -548,6 +548,9 @@
 .chzzk-grid-thermo[data-level="warm"] .chzzk-grid-thermo-label { color: #ffc857; }
 .chzzk-grid-thermo[data-level="fire"] .chzzk-grid-thermo-label { color: #ff5c5c; }
 
+/* ⋯ 메뉴에서 온도계를 숨긴 경우 */
+.chzzk-grid-thermo-hidden .chzzk-grid-thermo { display: none !important; }
+
 /* 작은 화면(포커스 모드의 옆 화면, 좁은 창의 4분할 등)에서는 온도계·배지를 작게 */
 .chzzk-grid-video {
   container-type: inline-size;

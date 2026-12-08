@@ -103,7 +103,16 @@ const HYPE_MIN_MESSAGES = 8;
 const HYPE_MIN_REACTIONS = 5;
 const HYPE_DURATION_MS = 8000;
 const HYPE_COOLDOWN_MS = 20000;
-const HYPE_AUTO_AUDIO_STORAGE_KEY = 'hypeAutoAudio';
+const HYPE_AUTO_AUDIO_STORAGE_KEY = 'hypeAutoAudio'; // 예전 설정(켬/끔) 호환용
+const HYPE_MODE_STORAGE_KEY = 'hypeMode';
+const THERMO_VISIBLE_STORAGE_KEY = 'thermoVisible';
+const HYPE_MODES = ['on', 'auto', 'off'];
+const HYPE_MODE_LABELS = { on: '🔥 폭발 효과: 켬', auto: '🔥 폭발 효과 + 자동 소리', off: '🔥 폭발 효과: 끔' };
+const HYPE_MODE_TOASTS = {
+  on: '채팅이 폭발하면 그 화면을 빛나게 합니다',
+  auto: '채팅이 폭발하면 빛나고, 소리도 그 화면으로 자동으로 옮깁니다',
+  off: '채팅 폭발 효과를 껐습니다 (온도계는 계속 보여요)',
+};
 
 /* ---------------------------------------------------------
  * 공통 유틸리티
@@ -826,7 +835,7 @@ function createToolbar() {
   expand.classList.add('chzzk-grid-expand-button');
   const chat = createButton(CHAT_MODE_LABELS[gridState.chatMode], '채팅 표시 방식 전환: 오른쪽 → 화면별 → 끔', cycleChatMode);
   chat.classList.add('chzzk-grid-chat-mode-button');
-  const hype = createButton('🔥 자동 소리: 끔', '채팅이 폭발한 화면으로 소리를 자동으로 옮깁니다', toggleHypeAutoAudio);
+  const hype = createButton(HYPE_MODE_LABELS.on, '채팅 폭발 효과 전환: 켬 → 켬 + 자동 소리 → 끔', cycleHypeMode);
   hype.classList.add('chzzk-grid-hype-button');
   const audio = createButton(AUDIO_MODE_LABELS[gridState.audioMode], '소리 모드 전환: 한 화면만 ↔ 메인 + 나머지 작게', cycleAudioMode);
   audio.classList.add('chzzk-grid-audio-mode-button');
@@ -1241,7 +1250,7 @@ function updateAudioButtons() {
  * --------------------------------------------------------- */
 
 const hypeState = {
-  trackers: new Map(), timers: new Map(), lastAt: new Map(), autoAudio: false,
+  trackers: new Map(), timers: new Map(), lastAt: new Map(), mode: 'on', thermoVisible: true,
   series: new Map(), cellSampleAt: new Map(),
 };
 
@@ -1286,6 +1295,8 @@ function updateBaseline(tracker, count, reactions) {
 function triggerHype(channelId, reason, force = false) {
   const cell = gridState.cells.get(channelId);
   if (!cell) return;
+  // 폭발 효과를 꺼 두면 자동 감지는 무시합니다. (Alt+Shift 시연 단축키는 그대로 동작)
+  if (!force && hypeState.mode === 'off') return;
   const now = Date.now();
   if (!force && now - (hypeState.lastAt.get(channelId) || 0) < HYPE_COOLDOWN_MS) return;
   hypeState.lastAt.set(channelId, now);
@@ -1295,38 +1306,69 @@ function triggerHype(channelId, reason, force = false) {
   clearTimeout(hypeState.timers.get(channelId));
   hypeState.timers.set(channelId, setTimeout(() => cell.classList.remove('chzzk-grid-cell-hype'), HYPE_DURATION_MS));
   saveHighlight(channelId, reason);
-  if (hypeState.autoAudio && gridState.audioChannelId !== channelId) {
+  if (hypeState.mode === 'auto' && gridState.audioChannelId !== channelId) {
     setAudioChannel(channelId);
     const name = gridState.channels.find((channel) => channel.id === channelId)?.name || '채널';
     showToast(`🔥 ${name} 채팅이 폭발했어요! 소리를 이 화면으로 옮겼습니다`);
   }
 }
 
-/** 툴바 버튼: 채팅 폭발 시 소리 자동 전환을 켜고 끕니다. */
-function toggleHypeAutoAudio() {
-  hypeState.autoAudio = !hypeState.autoAudio;
+/** 툴바 버튼: 폭발 효과를 켬 → 켬 + 자동 소리 → 끔 순서로 바꿉니다. */
+function cycleHypeMode() {
+  const next = HYPE_MODES[(HYPE_MODES.indexOf(hypeState.mode) + 1) % HYPE_MODES.length];
+  hypeState.mode = next;
+  if (next === 'off') clearHypeEffects();
   updateHypeButton();
-  saveChatPreference({ [HYPE_AUTO_AUDIO_STORAGE_KEY]: hypeState.autoAudio });
-  showToast(hypeState.autoAudio ? '채팅이 폭발한 화면으로 소리를 자동 전환합니다' : '소리 자동 전환을 껐습니다');
+  saveChatPreference({ [HYPE_MODE_STORAGE_KEY]: next });
+  showToast(HYPE_MODE_TOASTS[next]);
 }
 
-/** 자동 전환 버튼의 글자·강조 상태를 갱신합니다. */
+/** 지금 빛나고 있는 폭발 효과를 바로 지웁니다. (감지 기록·온도계는 유지) */
+function clearHypeEffects() {
+  hypeState.timers.forEach((timer) => clearTimeout(timer));
+  hypeState.timers.clear();
+  gridState.cells.forEach((cell) => cell.classList.remove('chzzk-grid-cell-hype'));
+}
+
+/** 폭발 효과 버튼의 글자·강조 상태를 갱신합니다. */
 function updateHypeButton() {
   const button = gridState.overlay?.querySelector('.chzzk-grid-hype-button');
   if (!button) return;
-  button.textContent = hypeState.autoAudio ? '🔥 자동 소리: 켬' : '🔥 자동 소리: 끔';
-  button.classList.toggle('chzzk-grid-button-active', hypeState.autoAudio);
+  button.textContent = HYPE_MODE_LABELS[hypeState.mode];
+  button.classList.toggle('chzzk-grid-button-active', hypeState.mode !== 'off');
 }
 
-/** 저장된 자동 전환 설정을 불러옵니다. */
+/** 저장된 폭발 효과 설정을 불러옵니다. (예전 '자동 소리' 설정이 켜져 있었다면 켬 + 자동 소리) */
 async function loadHypePreference() {
   try {
-    const data = await chrome.storage.local.get(HYPE_AUTO_AUDIO_STORAGE_KEY);
-    hypeState.autoAudio = Boolean(data[HYPE_AUTO_AUDIO_STORAGE_KEY]);
+    const keys = [HYPE_MODE_STORAGE_KEY, HYPE_AUTO_AUDIO_STORAGE_KEY, THERMO_VISIBLE_STORAGE_KEY];
+    const data = await chrome.storage.local.get(keys);
+    const saved = data[HYPE_MODE_STORAGE_KEY];
+    if (HYPE_MODES.includes(saved)) hypeState.mode = saved;
+    else hypeState.mode = data[HYPE_AUTO_AUDIO_STORAGE_KEY] === true ? 'auto' : 'on';
+    hypeState.thermoVisible = data[THERMO_VISIBLE_STORAGE_KEY] !== false;
   } catch (error) {
-    console.warn('[치즈그리드] 자동 전환 설정을 불러올 수 없습니다:', error.message);
+    console.warn('[치즈그리드] 폭발 효과 설정을 불러올 수 없습니다:', error.message);
   }
   updateHypeButton();
+  applyThermoVisibility();
+}
+
+/** 더보기 메뉴: 📈 채팅 온도계를 숨기거나 다시 보이게 합니다. */
+function toggleThermometer() {
+  hypeState.thermoVisible = !hypeState.thermoVisible;
+  applyThermoVisibility();
+  saveChatPreference({ [THERMO_VISIBLE_STORAGE_KEY]: hypeState.thermoVisible });
+  showToast(hypeState.thermoVisible ? '📈 채팅 온도계를 다시 보여줍니다' : '📈 채팅 온도계를 숨겼습니다');
+}
+
+/** 온도계 표시 여부를 화면(CSS 클래스)과 메뉴 글자에 반영합니다. */
+function applyThermoVisibility() {
+  const overlay = gridState.overlay;
+  if (!overlay) return;
+  overlay.classList.toggle('chzzk-grid-thermo-hidden', !hypeState.thermoVisible);
+  const menuItem = overlay.querySelector('.chzzk-grid-thermo-toggle');
+  if (menuItem) menuItem.textContent = hypeState.thermoVisible ? '📈 온도계 숨기기' : '📈 온도계 보이기';
 }
 
 /** [시연용] Alt+Shift+숫자(1~6)로 해당 순서의 화면에 채팅 폭발 효과를 바로 보여줍니다. */
@@ -1878,12 +1920,15 @@ function createMoreMenu() {
     button.classList.add('chzzk-grid-menu-item');
     return button;
   };
+  const thermo = item('📈 온도계 숨기기', toggleThermometer);
+  thermo.classList.add('chzzk-grid-thermo-toggle');
   menu.append(
     item('🔗 공유 링크 복사', copyShareLink),
+    thermo,
     item('⌨️ 단축키 보기 (?)', toggleShortcutHelp),
     item('↗ 모두 새 탭에서 열기', openAllInTabs),
   );
-  wrapper.append(createButton('⋯', '더보기: 공유 링크 · 단축키 · 모두 새 탭', () => (menu.hidden = !menu.hidden)), menu);
+  wrapper.append(createButton('⋯', '더보기: 공유 링크 · 온도계 · 단축키 · 모두 새 탭', () => (menu.hidden = !menu.hidden)), menu);
   return wrapper;
 }
 
