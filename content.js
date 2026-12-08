@@ -84,6 +84,8 @@ const KEYWORD_WARMUP_MS = 5000;
 const KEYWORD_COOLDOWN_MS = 15000;
 const KEYWORD_HIGHLIGHT_MS = 4000;
 const WATCH_TICK_MS = 60 * 1000;
+const CELL_LIVE_INFO_REFRESH_MS = 3 * 60 * 1000;
+const CELL_LIVE_INFO_DELAY_MS = 800;
 
 // 채팅 폭발 감지 설정
 const CHAT_SAMPLE_INTERVAL_MS = 2000;
@@ -493,6 +495,8 @@ const gridState = {
   focusId: null,
   swapSourceId: null,
   watchTimer: null,
+  liveInfoTimer: null,
+  liveInfoDelay: null,
   sideChannelId: null,
   sideChat: null,
   lastRect: null,
@@ -802,6 +806,7 @@ function createGridOverlay() {
   Object.assign(gridState, { overlay, body, sideChat, cells: new Map() });
   gridState.syncTimer = setInterval(syncOverlay, OVERLAY_SYNC_INTERVAL_MS);
   gridState.watchTimer = setInterval(sendWatchTick, WATCH_TICK_MS);
+  gridState.liveInfoTimer = setInterval(refreshCellLiveInfo, CELL_LIVE_INFO_REFRESH_MS);
   window.addEventListener('resize', syncOverlay);
   window.addEventListener('message', handleCellFrameMessage);
   syncOverlay();
@@ -859,6 +864,7 @@ function renderGrid() {
     if (!cells.has(channel.id)) {
       const cell = createCell(channel);
       cells.set(channel.id, cell);
+      scheduleCellLiveInfo();
       body.appendChild(cell);
     }
     cells.get(channel.id).style.order = String(index);
@@ -930,13 +936,7 @@ function showFrameFallback(cell, channel) {
 function createCellBar(channel) {
   const bar = document.createElement('div');
   bar.className = 'chzzk-grid-cell-bar';
-  const name = document.createElement('span');
-  name.className = 'chzzk-grid-cell-name';
-  name.textContent = channel.name;
-  name.draggable = true;
-  name.title = '끌어서 다른 화면에 놓으면 자리가 바뀝니다';
-  name.addEventListener('dragstart', (event) => startSwapDrag(event, channel.id));
-  name.addEventListener('dragend', endSwapDrag);
+  const name = createCellName(channel);
   const audio = createButton('🔇', '이 화면의 소리만 듣기', () => setAudioChannel(channel.id));
   audio.classList.add('chzzk-grid-audio-button');
   const focus = createButton('🎯', '이 화면 크게 보기 (다시 누르면 원래대로)', () => toggleFocus(channel.id));
@@ -947,6 +947,64 @@ function createCellBar(channel) {
   const remove = createButton('✕', '멀티뷰에서 제거', () => removeChannel(channel.id));
   bar.append(name, audio, focus, chat, open, remove);
   return bar;
+}
+
+/** 셀 바 왼쪽의 채널명 + 방송 제목 영역을 만듭니다. (끌어서 자리 바꾸기 손잡이 역할도 함) */
+function createCellName(channel) {
+  const name = document.createElement('span');
+  name.className = 'chzzk-grid-cell-name';
+  name.draggable = true;
+  name.title = '끌어서 다른 화면에 놓으면 자리가 바뀝니다';
+  const text = document.createElement('strong');
+  text.className = 'chzzk-grid-cell-name-text';
+  text.textContent = channel.name;
+  const info = document.createElement('span');
+  info.className = 'chzzk-grid-cell-live-info';
+  name.append(text, info);
+  name.addEventListener('dragstart', (event) => startSwapDrag(event, channel.id));
+  name.addEventListener('dragend', endSwapDrag);
+  return name;
+}
+
+/* ---------------------------------------------------------
+ * 📺 방송 제목: 셀 바에 제목 · 카테고리 · 시청자 수 표시 (3분마다 갱신)
+ * --------------------------------------------------------- */
+
+/** 멀티뷰 채널들의 방송 정보를 받아 셀 바에 표시합니다. (키가 없으면 조용히 건너뜀) */
+async function refreshCellLiveInfo() {
+  const ids = gridState.channels.map((channel) => channel.id);
+  if (!gridState.overlay || !ids.length) return;
+  const response = await sendToBackground({ type: 'FETCH_LIVE_STATUS', channelIds: ids });
+  if (!response?.ok || !response.statuses) return;
+  Object.entries(response.statuses).forEach(([channelId, status]) => applyCellLiveInfo(channelId, status));
+}
+
+/** 채널을 추가·변경한 직후 여러 번 불리지 않도록 잠시 모았다가 한 번만 불러옵니다. */
+function scheduleCellLiveInfo() {
+  clearTimeout(gridState.liveInfoDelay);
+  gridState.liveInfoDelay = setTimeout(refreshCellLiveInfo, CELL_LIVE_INFO_DELAY_MS);
+}
+
+/** 셀 하나의 바에 방송 정보를 적고, 전체 내용은 마우스를 올리면 보이게 합니다. */
+function applyCellLiveInfo(channelId, status) {
+  const name = gridState.cells.get(channelId)?.querySelector('.chzzk-grid-cell-name');
+  const info = name?.querySelector('.chzzk-grid-cell-live-info');
+  if (!name || !info || !status) return;
+  const channel = gridState.channels.find((item) => item.id === channelId);
+  if (channel?.name === PLACEHOLDER_NAME && status.name) updateChannelName(channelId, cleanText(status.name));
+  info.textContent = formatCellLiveInfo(status);
+  const fullText = status.status === 'OPEN' ? info.textContent : '';
+  name.title = `${fullText ? `${fullText}\n` : ''}끌어서 다른 화면에 놓으면 자리가 바뀝니다`;
+}
+
+/** 방송 정보를 '제목 | 카테고리 · 👤 시청자' 한 줄로 만듭니다. */
+function formatCellLiveInfo(status) {
+  if (status.status === 'CLOSE') return '방송 종료';
+  if (status.status !== 'OPEN') return '';
+  const title = String(status.title || '').replace(/s+/g, ' ').trim();
+  const extra = [cleanText(status.category), status.viewers ? `👤 ${Number(status.viewers).toLocaleString('ko-KR')}` : '']
+    .filter(Boolean).join(' · ');
+  return [title, extra].filter(Boolean).join(' | ');
 }
 
 /* ---------------------------------------------------------
@@ -1226,7 +1284,7 @@ function updateChannelName(channelId, name) {
   const channel = gridState.channels.find((item) => item.id === channelId);
   if (!channel || !name || channel.name === name) return;
   channel.name = name;
-  const label = gridState.cells.get(channelId)?.querySelector('.chzzk-grid-cell-name');
+  const label = gridState.cells.get(channelId)?.querySelector('.chzzk-grid-cell-name-text');
   if (label) label.textContent = name;
   renderSideChat();
   scheduleHistorySave();
@@ -2217,6 +2275,8 @@ function closeGrid() {
   if (gridState.saveTimer) saveHistoryNow();
   clearInterval(gridState.syncTimer);
   clearInterval(gridState.watchTimer);
+  clearInterval(gridState.liveInfoTimer);
+  clearTimeout(gridState.liveInfoDelay);
   clearKeywordState();
   window.removeEventListener('resize', syncOverlay);
   window.removeEventListener('message', handleCellFrameMessage);

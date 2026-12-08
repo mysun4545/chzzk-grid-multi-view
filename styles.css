@@ -471,6 +471,27 @@
   text-overflow: ellipsis;
 }
 
+.chzzk-grid-cell-name-text {
+  font-weight: 700;
+}
+
+/* 📺 방송 제목 · 카테고리 · 시청자 수 (이름 뒤에 흐리게, 길면 … 처리) */
+.chzzk-grid-cell-live-info {
+  margin-left: 8px;
+  color: #b4b8bf;
+  font-weight: 400;
+}
+
+.chzzk-grid-cell-live-info:empty {
+  display: none;
+}
+
+.chzzk-grid-cell-live-info::before {
+  content: '·';
+  margin-right: 8px;
+  color: #6b7078;
+}
+
 /* 📸 인증샷 찰칵 효과 */
 .chzzk-grid-flash {
   position: absolute;
