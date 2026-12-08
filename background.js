@@ -42,6 +42,24 @@ const LIVE_PAGE_SIZE = 20;
 const CHANNEL_CHUNK_SIZE = 20;
 const LIVE_CACHE_TTL_MS = 60 * 1000;
 const PENDING_RESTORE_TTL_MS = 60 * 1000;
+const LIVE_LIST_CACHE_KEY = 'liveListCache';
+const LIVE_THUMBNAIL_SIZE = '480';
+const CATEGORY_SEARCH_SIZE = 20;
+const DASHBOARD_TABS = ['live', 'highlights', 'report', 'explore', 'backup'];
+const CHANNEL_ALERTS_KEY = 'channelAlerts';
+const CHANNEL_NOTIFIED_KEY = 'notifiedChannels';
+const CHANNEL_NOTIFICATION_PREFIX = 'chzzk-grid-channel-';
+const MAX_CHANNEL_ALERTS = 50;
+const BACKUP_APP_ID = 'chzzk-grid';
+const BACKUP_VERSION = 1;
+const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const BACKUP_PREFERENCES = {
+  chatWidth: (value) => Number.isFinite(value) && value >= 200 && value <= 1000,
+  chatMode: (value) => ['side', 'cell', 'off'].includes(value),
+  audioMode: (value) => ['solo', 'mix'].includes(value),
+  hypeAutoAudio: (value) => typeof value === 'boolean',
+  gridTrackSizes: isValidTrackSizes,
+};
 const CONTEXT_MENU_ID = 'chzzk-grid-add';
 const PLACEHOLDER_NAMES = ['추가된 채널', '현재 방송', '알 수 없는 채널'];
 const STORAGE_KEYS = { HISTORY: 'history', SETTINGS: 'settings', LIVE_CACHE: 'liveCache' };
@@ -82,20 +100,24 @@ function setupComboAlarm() {
   chrome.alarms.create(COMBO_ALARM_NAME, { delayInMinutes: 1, periodInMinutes: COMBO_CHECK_INTERVAL_MINUTES });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   setupSidePanel();
   setupContextMenu();
   setupComboAlarm();
+  // 👋 처음 설치했을 때만 사용법 안내 페이지를 엽니다
+  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
 });
 chrome.runtime.onStartup.addListener(() => {
   setupSidePanel();
   setupComboAlarm();
 });
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === COMBO_ALARM_NAME) checkFavoriteCombos().catch((error) => console.warn('[치즈그리드] 합방 확인 실패:', error.message));
+  if (alarm.name === COMBO_ALARM_NAME) runLiveAlarm().catch((error) => console.warn('[치즈그리드] 방송 확인 실패:', error.message));
 });
 chrome.notifications.onClicked.addListener((notificationId) => {
-  const handler = notificationId.startsWith(KEYWORD_NOTIFICATION_PREFIX) ? focusKeywordTab : openComboFromNotification;
+  const handler = notificationId.startsWith(KEYWORD_NOTIFICATION_PREFIX) ? focusKeywordTab
+    : notificationId.startsWith(CHANNEL_NOTIFICATION_PREFIX) ? openChannelFromNotification
+      : openComboFromNotification;
   handler(notificationId).catch((error) => console.warn('[치즈그리드] 알림 처리 실패:', error.message));
 });
 
@@ -129,6 +151,13 @@ const MESSAGE_HANDLERS = {
   SAVE_HIGHLIGHT: (message) => saveHighlight(message.highlight),
   WATCH_TICK: (message) => recordWatchMinute(message.channels),
   KEYWORD_NOTIFY: (message, sender) => showKeywordNotification(message, sender),
+  FETCH_LIVE_LIST: (message) => fetchLiveList(message.force),
+  SEARCH_CATEGORIES: (message) => searchCategories(message.query),
+  OPEN_DASHBOARD: (message) => openDashboard(message.tab),
+  SAVE_FAVORITE_COMBO: (message) => saveFavoriteCombo(message.channels, message.title),
+  SET_CHANNEL_ALERT: (message) => setChannelAlert(message.channel, message.enabled),
+  EXPORT_BACKUP: (message) => exportBackup(message.includeHighlights),
+  IMPORT_BACKUP: (message) => importBackup(message.backup, message.mode),
 };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -261,6 +290,23 @@ async function upsertHistory(rawChannels, layout) {
   return { ok: true };
 }
 
+/** 대시보드에서 고른 조합을 이름과 함께 즐겨찾기로 저장합니다. (같은 조합이 있으면 이름·순서만 바꿈) */
+async function saveFavoriteCombo(rawChannels, rawTitle) {
+  const channels = sanitizeChannels(rawChannels);
+  if (channels.length < 2) return { ok: false, error: '즐겨찾기 조합은 2개 이상의 채널이 필요합니다' };
+  const title = cleanName(rawTitle);
+  const history = await getHistory();
+  const comboKey = buildComboKey(channels);
+  const existing = history.find((entry) => entry.comboKey === comboKey);
+  if (existing) {
+    Object.assign(existing, { channels: mergeChannelInfo(existing.channels, channels), favorite: true, title });
+  } else {
+    history.push({ ...createHistoryEntry(channels, '', comboKey, Date.now()), favorite: true, title, viewCount: 0 });
+  }
+  await saveHistory(pruneHistory(history));
+  return { ok: true, updated: Boolean(existing) };
+}
+
 /** 📸 인증샷 썸네일을 같은 채널 조합의 히스토리 항목에 저장합니다. */
 async function saveHistoryThumbnail(rawIds, dataUrl) {
   const ids = sanitizeIds(rawIds);
@@ -281,13 +327,22 @@ async function saveHistoryThumbnail(rawIds, dataUrl) {
  * - 즐겨찾기 조합의 멤버가 모두 방송 중이 되면 한 번 알립니다.
  * --------------------------------------------------------- */
 
-/** 즐겨찾기 조합들의 방송 상태를 확인하고, 새로 "모두 방송 중"이 된 조합을 알립니다. */
-async function checkFavoriteCombos() {
+/** (3분마다) 즐겨찾기 조합 · 🔔 알림 채널의 방송 상태를 한 번에 조회해 알림을 띄웁니다. */
+async function runLiveAlarm() {
   const favorites = (await getHistory()).filter((entry) => entry.favorite && entry.channels?.length >= 2);
-  if (!favorites.length) return;
-  const ids = [...new Set(favorites.flatMap((entry) => entry.channels.map((channel) => channel.id)))];
+  const alerts = await getChannelAlerts();
+  const ids = [...new Set([...favorites.flatMap((entry) => entry.channels.map((channel) => channel.id)), ...Object.keys(alerts)])];
+  if (!ids.length) return;
   const result = await fetchLiveStatus(ids);
   if (!result.ok) return;
+  await checkFavoriteCombos(favorites, result.statuses);
+  await checkChannelAlerts(alerts, result.statuses);
+}
+
+/** 즐겨찾기 조합의 멤버가 모두 방송 중이면 (한 번만) 알림을 띄웁니다. */
+async function checkFavoriteCombos(favorites, statuses) {
+  if (!favorites.length) return;
+  const result = { statuses };
   const data = await chrome.storage.session.get(COMBO_NOTIFIED_KEY);
   const notified = data[COMBO_NOTIFIED_KEY] || {};
   for (const entry of favorites) {
@@ -673,7 +728,17 @@ function toLiveInfo(live) {
     category: live.liveCategoryValue || '',
     name: live.channelName || '',
     image: live.channelImageUrl || '',
+    openedAt: parseOpenDate(live.openDate),
   };
+}
+
+/** 방송 시작 시간(openDate)을 밀리초로 바꿉니다. 시간대가 없으면 한국 시간으로 봅니다. (모르면 0) */
+function parseOpenDate(value) {
+  const text = String(value || '').trim();
+  if (!text) return 0;
+  const isoText = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(text) ? `${text.replace(' ', 'T')}+09:00` : text;
+  const time = Date.parse(isoText);
+  return Number.isFinite(time) && time > 0 && time <= Date.now() + 60 * 1000 ? time : 0;
 }
 
 /** (선택) 치지직 웹 공개 엔드포인트로 남은 채널의 상태를 확인합니다. */
@@ -696,6 +761,7 @@ async function fetchWebLiveStatus(channelId) {
     title: content.liveTitle || '',
     viewers: content.concurrentUserCount || 0,
     category: content.liveCategoryValue || '',
+    openedAt: parseOpenDate(content.openDate),
   };
 }
 
@@ -714,6 +780,105 @@ async function writeLiveCache(statuses) {
   const data = await chrome.storage.session.get(STORAGE_KEYS.LIVE_CACHE);
   const cache = { ...(data[STORAGE_KEYS.LIVE_CACHE] || {}), ...statuses };
   await chrome.storage.session.set({ [STORAGE_KEYS.LIVE_CACHE]: cache });
+}
+
+/* ---------------------------------------------------------
+ * 외부 API ①-2: 🖥️ 대시보드용 라이브 목록 · 카테고리 검색
+ * --------------------------------------------------------- */
+
+/** 지금 방송 중인 라이브 목록(시청자 많은 순 상위 300개)을 가져옵니다. (1분 캐시) */
+async function fetchLiveList(force = false) {
+  const settings = await getSettings();
+  if (!hasOpenApiKeys(settings)) {
+    return { ok: false, code: 'NO_KEY', error: '치지직 Open API 키가 없어 라이브 목록을 불러올 수 없습니다' };
+  }
+  if (!force) {
+    const data = await chrome.storage.session.get(LIVE_LIST_CACHE_KEY);
+    const cached = data[LIVE_LIST_CACHE_KEY];
+    if (cached && Date.now() - cached.fetchedAt < LIVE_CACHE_TTL_MS) return { ok: true, ...cached };
+  }
+  const lives = await collectLives(settings);
+  const result = { lives, fetchedAt: Date.now() };
+  await chrome.storage.session.set({ [LIVE_LIST_CACHE_KEY]: result });
+  return { ok: true, ...result };
+}
+
+/** GET /open/v1/lives 를 다음 페이지가 없을 때까지(최대 15쪽) 차례로 불러옵니다. */
+async function collectLives(settings) {
+  const lives = [];
+  const seen = new Set();
+  let next = '';
+  for (let page = 0; page < MAX_LIVE_SCAN_PAGES; page += 1) {
+    const query = `size=${LIVE_PAGE_SIZE}${next ? `&next=${encodeURIComponent(next)}` : ''}`;
+    const content = await openApiFetch(`/open/v1/lives?${query}`, settings);
+    (content.data || []).forEach((raw) => {
+      const live = toDashboardLive(raw);
+      if (!live || seen.has(live.id)) return;
+      seen.add(live.id);
+      lives.push(live);
+    });
+    next = content.page?.next || '';
+    if (!next) break;
+  }
+  return lives;
+}
+
+/** 라이브 응답 하나를 대시보드 카드용 형식으로 바꿉니다. (형식이 이상하면 null) */
+function toDashboardLive(live) {
+  const id = String(live?.channelId || '').toLowerCase();
+  if (!CHANNEL_ID_PATTERN.test(id)) return null;
+  return {
+    ...toLiveInfo(live),
+    id,
+    name: cleanName(live.channelName) || '알 수 없는 채널',
+    image: toHttpsUrl(live.channelImageUrl),
+    thumbnail: toHttpsUrl(String(live.liveThumbnailImageUrl || '').replace('{type}', LIVE_THUMBNAIL_SIZE)),
+    categoryId: String(live.liveCategory || ''),
+    categoryType: String(live.categoryType || ''),
+    tags: Array.isArray(live.tags) ? live.tags.filter((tag) => typeof tag === 'string').slice(0, 5) : [],
+    adult: Boolean(live.adult),
+  };
+}
+
+/** https 주소만 통과시킵니다. (그 외에는 빈 문자열) */
+function toHttpsUrl(value) {
+  return typeof value === 'string' && value.startsWith('https://') ? value : '';
+}
+
+/** GET /open/v1/categories/search : 카테고리(게임 등)를 이름으로 검색합니다. */
+async function searchCategories(rawQuery) {
+  const query = typeof rawQuery === 'string' ? rawQuery.trim().slice(0, 30) : '';
+  if (!query) return { ok: false, error: '검색어를 입력해 주세요' };
+  const settings = await getSettings();
+  if (!hasOpenApiKeys(settings)) {
+    return { ok: false, code: 'NO_KEY', error: '치지직 Open API 키가 없어 카테고리를 검색할 수 없습니다' };
+  }
+  const content = await openApiFetch(`/open/v1/categories/search?query=${encodeURIComponent(query)}&size=${CATEGORY_SEARCH_SIZE}`, settings);
+  const categories = (content.data || [])
+    .filter((item) => item?.categoryId)
+    .map((item) => ({
+      id: String(item.categoryId),
+      name: cleanName(item.categoryValue) || String(item.categoryId),
+      type: String(item.categoryType || ''),
+      poster: toHttpsUrl(item.posterImageUrl),
+    }));
+  return { ok: true, categories };
+}
+
+/** 사이드 패널 등에서 대시보드 페이지를 새 탭으로 엽니다. (이미 열려 있으면 그 탭으로 이동) */
+async function openDashboard(rawTab) {
+  const tab = DASHBOARD_TABS.includes(rawTab) ? rawTab : 'live';
+  const baseUrl = chrome.runtime.getURL('dashboard.html');
+  // chrome-extension:// 주소는 tabs.query의 url 패턴으로 찾을 수 없어 직접 비교합니다
+  const existing = (await chrome.tabs.query({})).find((item) => item.url?.startsWith(baseUrl));
+  const url = `${baseUrl}#${tab}`;
+  if (existing?.id) {
+    await chrome.tabs.update(existing.id, { url, active: true });
+    await chrome.windows.update(existing.windowId, { focused: true });
+  } else {
+    await chrome.tabs.create({ url });
+  }
+  return { ok: true };
 }
 
 /* ---------------------------------------------------------
@@ -903,4 +1068,241 @@ async function testGemini(settings) {
   } catch (error) {
     return `Gemini API: ${error.message}`;
   }
+}
+
+/* ---------------------------------------------------------
+ * 🔔 채널 방송 시작 알림 (채널 하나만 켜도 알림)
+ * --------------------------------------------------------- */
+
+/** 알림을 받기로 한 채널 목록을 불러옵니다. ({ 채널ID: { name, image, addedAt } }) */
+async function getChannelAlerts() {
+  const data = await chrome.storage.local.get(CHANNEL_ALERTS_KEY);
+  const alerts = data[CHANNEL_ALERTS_KEY];
+  return alerts && typeof alerts === 'object' && !Array.isArray(alerts) ? alerts : {};
+}
+
+/** 채널 방송 알림을 켜거나 끕니다. */
+async function setChannelAlert(rawChannel, enabled) {
+  const [channel] = sanitizeChannels([rawChannel]);
+  if (!channel) return { ok: false, error: '채널 정보가 올바르지 않습니다' };
+  const alerts = await getChannelAlerts();
+  if (!enabled) {
+    delete alerts[channel.id];
+  } else if (!alerts[channel.id] && Object.keys(alerts).length >= MAX_CHANNEL_ALERTS) {
+    return { ok: false, error: `방송 알림은 최대 ${MAX_CHANNEL_ALERTS}개 채널까지 받을 수 있습니다` };
+  } else {
+    alerts[channel.id] = { name: channel.name, image: channel.image, addedAt: alerts[channel.id]?.addedAt || Date.now() };
+  }
+  await chrome.storage.local.set({ [CHANNEL_ALERTS_KEY]: alerts });
+  return { ok: true, enabled: Boolean(enabled) };
+}
+
+/** 알림 채널이 방송 중이면 (방송마다 한 번만) 알림을 띄웁니다. */
+async function checkChannelAlerts(alerts, statuses) {
+  const ids = Object.keys(alerts);
+  if (!ids.length) return;
+  const data = await chrome.storage.session.get(CHANNEL_NOTIFIED_KEY);
+  const notified = data[CHANNEL_NOTIFIED_KEY] || {};
+  for (const id of ids) {
+    const status = statuses[id];
+    const isLive = status?.status === 'OPEN';
+    if (isLive && !notified[id]) await showChannelNotification(id, alerts[id], status);
+    if (isLive) notified[id] = true;
+    else delete notified[id];
+  }
+  await chrome.storage.session.set({ [CHANNEL_NOTIFIED_KEY]: notified });
+}
+
+/** 채널 방송 알림을 띄웁니다. (누르면 그 방송이 열림) */
+async function showChannelNotification(channelId, alert, status) {
+  const name = status.name || alert.name || '알림 채널';
+  await chrome.notifications.create(`${CHANNEL_NOTIFICATION_PREFIX}${channelId}`, {
+    type: 'basic',
+    iconUrl: 'icons/icon128.png',
+    title: `🔴 ${name} 방송 중이에요!`,
+    message: [status.title, status.category].filter(Boolean).join(' · ') || '지금 방송을 켰어요',
+    contextMessage: '클릭하면 방송을 엽니다',
+    priority: 2,
+  });
+}
+
+/** 채널 알림을 누르면 브라우저 창을 앞으로 가져오고 방송을 새 탭으로 엽니다. */
+async function openChannelFromNotification(notificationId) {
+  chrome.notifications.clear(notificationId);
+  const channelId = notificationId.slice(CHANNEL_NOTIFICATION_PREFIX.length);
+  if (!CHANNEL_ID_PATTERN.test(channelId)) return;
+  const browserWindow = await chrome.windows.getLastFocused();
+  if (browserWindow?.id) await chrome.windows.update(browserWindow.id, { focused: true });
+  await chrome.tabs.create({ url: CHZZK_LIVE_URL + channelId });
+}
+
+/* ---------------------------------------------------------
+ * 💾 기록 백업 / 불러오기 (API 키는 넣지 않음)
+ * --------------------------------------------------------- */
+
+/** 저장된 기록을 백업 객체로 만듭니다. */
+async function exportBackup(includeHighlights = true) {
+  const keys = [STORAGE_KEYS.HISTORY, WATCH_LOG_KEY, WATCH_REPORT_KEY, KEYWORD_STORAGE_KEY, CHANNEL_ALERTS_KEY, ...Object.keys(BACKUP_PREFERENCES)];
+  if (includeHighlights) keys.push(HIGHLIGHTS_KEY);
+  const data = await chrome.storage.local.get(keys);
+  return { ok: true, backup: { app: BACKUP_APP_ID, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data } };
+}
+
+/** 백업 파일을 검증해 지금 기록에 합치거나(merge) 바꿉니다(replace). */
+async function importBackup(backup, mode) {
+  if (backup?.app !== BACKUP_APP_ID || !backup.data || typeof backup.data !== 'object') {
+    return { ok: false, error: '치즈그리드 백업 파일이 아닙니다' };
+  }
+  if (Number(backup.version) > BACKUP_VERSION) return { ok: false, error: '더 새로운 버전에서 만든 백업이라 불러올 수 없습니다' };
+  const incoming = sanitizeBackupData(backup.data);
+  const keys = Object.keys(incoming);
+  if (!keys.length) return { ok: false, error: '백업 파일에 불러올 기록이 없습니다' };
+  const current = mode === 'replace' ? {} : await chrome.storage.local.get(keys);
+  const merged = mergeBackupData(current, incoming);
+  await chrome.storage.local.set(merged);
+  return {
+    ok: true,
+    counts: {
+      history: merged[STORAGE_KEYS.HISTORY]?.length || 0,
+      highlights: merged[HIGHLIGHTS_KEY]?.length || 0,
+      days: Object.keys(merged[WATCH_LOG_KEY]?.days || {}).length,
+    },
+  };
+}
+
+/** 백업 안의 값을 하나씩 검증해 안전한 것만 남깁니다. */
+function sanitizeBackupData(data) {
+  const result = {};
+  if (Array.isArray(data.history)) result[STORAGE_KEYS.HISTORY] = data.history.map(sanitizeBackupEntry).filter(Boolean);
+  if (Array.isArray(data.highlights)) result[HIGHLIGHTS_KEY] = data.highlights.map(sanitizeStoredHighlight).filter(Boolean).slice(0, MAX_HIGHLIGHTS);
+  if (data.watchLog?.days && typeof data.watchLog.days === 'object') result[WATCH_LOG_KEY] = { days: sanitizeWatchDays(data.watchLog.days) };
+  if (typeof data.watchReport?.enabled === 'boolean') result[WATCH_REPORT_KEY] = { enabled: data.watchReport.enabled };
+  if (data.keywordAlert && typeof data.keywordAlert === 'object') result[KEYWORD_STORAGE_KEY] = sanitizeKeywordAlert(data.keywordAlert);
+  if (data.channelAlerts && typeof data.channelAlerts === 'object') result[CHANNEL_ALERTS_KEY] = sanitizeChannelAlerts(data.channelAlerts);
+  Object.entries(BACKUP_PREFERENCES).forEach(([key, isValid]) => {
+    if (isValid(data[key])) result[key] = data[key];
+  });
+  return result;
+}
+
+/** 📐 칸 크기 설정({ '4-wide': { columns: [1.2, 0.8] } })이 올바른 형식인지 확인합니다. */
+function isValidTrackSizes(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const isWeights = (list) => list === undefined || (Array.isArray(list) && list.length <= 3 && list.every((item) => Number.isFinite(item) && item > 0 && item <= 10));
+  return Object.entries(value).every(([key, sizes]) => /^[1-6]-(wide|tall)$/.test(key) && sizes && typeof sizes === 'object' && isWeights(sizes.columns) && isWeights(sizes.rows));
+}
+
+/** 0 이상의 정수로 바꿉니다. (아니면 기본값) */
+function toCount(value, fallback = 0) {
+  const number = Math.floor(Number(value));
+  return Number.isFinite(number) && number >= 0 ? number : fallback;
+}
+
+/** 백업의 히스토리 항목 하나를 검증합니다. (채널 2개 미만이면 null) */
+function sanitizeBackupEntry(raw) {
+  const channels = sanitizeChannels(raw?.channels);
+  if (channels.length < 2) return null;
+  const thumbnail = typeof raw.thumbnail === 'string' && raw.thumbnail.startsWith('data:image/jpeg;base64,') && raw.thumbnail.length <= MAX_THUMBNAIL_LENGTH ? raw.thumbnail : '';
+  const entry = {
+    ...createHistoryEntry(channels, cleanName(raw.layout), buildComboKey(channels), toCount(raw.lastViewedAt, Date.now())),
+    id: typeof raw.id === 'string' && raw.id.length <= 64 ? raw.id : crypto.randomUUID(),
+    createdAt: toCount(raw.createdAt, Date.now()),
+    viewCount: toCount(raw.viewCount, 1),
+    favorite: Boolean(raw.favorite),
+    title: cleanName(raw.title),
+    tags: Array.isArray(raw.tags) ? raw.tags.filter((tag) => typeof tag === 'string').map((tag) => cleanName(tag).slice(0, 20)).filter(Boolean).slice(0, 10) : [],
+    tagSource: typeof raw.tagSource === 'string' ? raw.tagSource.slice(0, 20) : null,
+  };
+  if (thumbnail) Object.assign(entry, { thumbnail, thumbnailAt: toCount(raw.thumbnailAt, entry.lastViewedAt) });
+  return entry;
+}
+
+/** 저장 형식(image 필드)의 하이라이트를 검증합니다. */
+function sanitizeStoredHighlight(raw) {
+  const item = sanitizeHighlight({ ...raw, dataUrl: raw?.image });
+  if (item && typeof raw.id === 'string' && raw.id.length <= 64) item.id = raw.id;
+  return item;
+}
+
+/** 시청 기록의 날짜별 값을 검증합니다. */
+function sanitizeWatchDays(days) {
+  const result = {};
+  Object.entries(days).forEach(([key, day]) => {
+    if (!DAY_KEY_PATTERN.test(key) || !day || typeof day !== 'object') return;
+    const hours = Array.from({ length: 24 }, (_, hour) => toCount(day.hours?.[hour]));
+    const combos = {};
+    Object.entries(day.combos || {}).forEach(([comboKey, combo]) => {
+      if (comboKey.split('+').every((id) => CHANNEL_ID_PATTERN.test(id))) combos[comboKey] = { names: String(combo?.names || '').slice(0, 300), minutes: toCount(combo?.minutes) };
+    });
+    const channels = {};
+    Object.entries(day.channels || {}).forEach(([id, channel]) => {
+      if (CHANNEL_ID_PATTERN.test(id)) channels[id.toLowerCase()] = { name: cleanName(channel?.name) || '알 수 없는 채널', minutes: toCount(channel?.minutes) };
+    });
+    result[key] = { minutes: toCount(day.minutes), hours, combos, channels };
+  });
+  return result;
+}
+
+/** 키워드 알림 설정을 검증합니다. */
+function sanitizeKeywordAlert(raw) {
+  const keywords = Array.isArray(raw.keywords) ? raw.keywords.filter((word) => typeof word === 'string').map((word) => word.trim().slice(0, 20)).filter(Boolean) : [];
+  return { enabled: Boolean(raw.enabled), notify: Boolean(raw.notify), keywords: [...new Set(keywords)].slice(0, 20) };
+}
+
+/** 채널 알림 목록을 검증합니다. */
+function sanitizeChannelAlerts(raw) {
+  const result = {};
+  Object.entries(raw).slice(0, MAX_CHANNEL_ALERTS).forEach(([id, alert]) => {
+    const [channel] = sanitizeChannels([{ id, name: alert?.name, image: alert?.image }]);
+    if (channel) result[channel.id] = { name: channel.name, image: channel.image, addedAt: toCount(alert?.addedAt, Date.now()) };
+  });
+  return result;
+}
+
+/** 지금 기록과 백업 기록을 합칩니다. (current가 비어 있으면 백업 그대로) */
+function mergeBackupData(current, incoming) {
+  const merged = { ...incoming };
+  if (incoming[STORAGE_KEYS.HISTORY]) merged[STORAGE_KEYS.HISTORY] = pruneHistory(mergeHistory(current[STORAGE_KEYS.HISTORY], incoming[STORAGE_KEYS.HISTORY]));
+  if (incoming[HIGHLIGHTS_KEY]) {
+    const byId = new Map([...(incoming[HIGHLIGHTS_KEY]), ...(Array.isArray(current[HIGHLIGHTS_KEY]) ? current[HIGHLIGHTS_KEY] : [])].map((item) => [item.id, item]));
+    merged[HIGHLIGHTS_KEY] = [...byId.values()].sort((a, b) => b.at - a.at).slice(0, MAX_HIGHLIGHTS);
+  }
+  if (incoming[WATCH_LOG_KEY]) {
+    const days = { ...(current[WATCH_LOG_KEY]?.days || {}) };
+    Object.entries(incoming[WATCH_LOG_KEY].days).forEach(([key, day]) => {
+      if (!days[key] || (days[key].minutes || 0) < day.minutes) days[key] = day;
+    });
+    merged[WATCH_LOG_KEY] = { days };
+  }
+  if (incoming[KEYWORD_STORAGE_KEY] && current[KEYWORD_STORAGE_KEY]) {
+    const words = [...(current[KEYWORD_STORAGE_KEY].keywords || []), ...incoming[KEYWORD_STORAGE_KEY].keywords];
+    merged[KEYWORD_STORAGE_KEY] = { ...incoming[KEYWORD_STORAGE_KEY], ...current[KEYWORD_STORAGE_KEY], keywords: [...new Set(words)].slice(0, 20) };
+  }
+  if (incoming[CHANNEL_ALERTS_KEY]) merged[CHANNEL_ALERTS_KEY] = { ...incoming[CHANNEL_ALERTS_KEY], ...(current[CHANNEL_ALERTS_KEY] || {}) };
+  [WATCH_REPORT_KEY, ...Object.keys(BACKUP_PREFERENCES)].forEach((key) => {
+    if (current[key] !== undefined && incoming[key] !== undefined) merged[key] = current[key];
+  });
+  return merged;
+}
+
+/** 히스토리를 조합(comboKey) 기준으로 합칩니다. 같은 조합이면 즐겨찾기·이름·최근 시청을 살립니다. */
+function mergeHistory(currentList, incomingList) {
+  const byKey = new Map((Array.isArray(currentList) ? currentList : []).map((entry) => [entry.comboKey, { ...entry }]));
+  incomingList.forEach((entry) => {
+    const existing = byKey.get(entry.comboKey);
+    if (!existing) {
+      byKey.set(entry.comboKey, entry);
+      return;
+    }
+    Object.assign(existing, {
+      favorite: Boolean(existing.favorite || entry.favorite),
+      title: existing.title || entry.title,
+      lastViewedAt: Math.max(existing.lastViewedAt || 0, entry.lastViewedAt || 0),
+      viewCount: Math.max(existing.viewCount || 0, entry.viewCount || 0),
+      tags: existing.tags?.length ? existing.tags : entry.tags,
+      thumbnail: existing.thumbnail || entry.thumbnail,
+      thumbnailAt: existing.thumbnailAt || entry.thumbnailAt,
+    });
+  });
+  return [...byKey.values()];
 }

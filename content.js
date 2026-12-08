@@ -27,6 +27,10 @@ const DEFAULT_CHAT_WIDTH = 360;
 const MIN_CHAT_WIDTH = 300;
 const MAX_CHAT_WIDTH = 560;
 const CHAT_WIDTH_STORAGE_KEY = 'chatWidth';
+// 📐 칸 크기 조절: 분할 수·모양별 열/행 비율 저장, 두 칸 합의 15%보다 작게는 줄이지 않음
+const TRACK_SIZES_STORAGE_KEY = 'gridTrackSizes';
+const MIN_TRACK_RATIO = 0.15;
+const MAX_TRACK_WEIGHT = 10;
 const CHAT_MODE_STORAGE_KEY = 'chatMode';
 const CHAT_MODES = ['side', 'cell', 'off'];
 const CHAT_MODE_LABELS = { side: '채팅: 오른쪽', cell: '채팅: 화면별', off: '채팅: 끔' };
@@ -488,6 +492,9 @@ const gridState = {
   syncTimer: null,
   pausedVideo: null,
   dropZone: null,
+  trackSizes: {},
+  resizeLayer: null,
+  resizeObserver: null,
 };
 
 /** 링크(<a>) 요소에서 채널 ID, 이름, 프로필 이미지를 추출합니다. */
@@ -694,7 +701,9 @@ function updateGridShape() {
   const { width, height } = body.getBoundingClientRect();
   if (!width || !height) return;
   const shape = width / height < TALL_GRID_RATIO ? 'tall' : 'wide';
-  if (body.dataset.shape !== shape) body.dataset.shape = shape;
+  if (body.dataset.shape === shape) return;
+  body.dataset.shape = shape;
+  applyTrackSizes();
 }
 
 /** 원래 페이지 플레이어를 음소거·일시정지합니다. (대역폭 절약) */
@@ -790,6 +799,7 @@ function createGridOverlay() {
   applyChatMode();
   loadChatPreferences();
   loadHypePreference();
+  setupTrackResize();
 }
 
 /** 공통 버튼을 생성합니다. */
@@ -1453,6 +1463,163 @@ function applyFocus() {
     cell.classList.toggle('chzzk-grid-cell-focused', focused);
     cell.querySelector('.chzzk-grid-focus-button')?.classList.toggle('chzzk-grid-button-active', focused);
   });
+  applyTrackSizes();
+}
+
+/* ---------------------------------------------------------
+ * 📐 칸 크기 조절 (칸 사이 경계를 끌어 열·행 크기 바꾸기, 더블클릭하면 원래대로)
+ * --------------------------------------------------------- */
+
+/** 손잡이 층을 만들고, 멀티뷰 크기가 바뀌면 손잡이 위치를 다시 맞추며, 저장된 크기를 불러옵니다. */
+function setupTrackResize() {
+  const body = gridState.body;
+  if (!body) return;
+  const layer = document.createElement('div');
+  layer.className = 'chzzk-grid-resize-layer';
+  body.appendChild(layer);
+  gridState.resizeLayer = layer;
+  gridState.resizeObserver = new ResizeObserver(() => positionResizeHandles());
+  gridState.resizeObserver.observe(body);
+  loadTrackSizes();
+}
+
+/** 저장된 칸 크기를 불러와 검증 후 적용합니다. */
+async function loadTrackSizes() {
+  try {
+    const data = await chrome.storage.local.get(TRACK_SIZES_STORAGE_KEY);
+    const saved = data[TRACK_SIZES_STORAGE_KEY];
+    const isWeights = (list) => Array.isArray(list) && list.every((value) => Number.isFinite(value) && value > 0 && value <= MAX_TRACK_WEIGHT);
+    Object.entries(saved && typeof saved === 'object' ? saved : {}).forEach(([key, sizes]) => {
+      if (!/^[1-6]-(wide|tall)$/.test(key)) return;
+      const entry = {};
+      if (isWeights(sizes?.columns)) entry.columns = sizes.columns;
+      if (isWeights(sizes?.rows)) entry.rows = sizes.rows;
+      gridState.trackSizes[key] = entry;
+    });
+  } catch (error) {
+    console.warn('[치즈그리드] 칸 크기 설정을 불러올 수 없습니다:', error.message);
+  }
+  applyTrackSizes();
+}
+
+/** 칸 크기를 저장합니다. */
+function saveTrackSizes() {
+  chrome.storage.local.set({ [TRACK_SIZES_STORAGE_KEY]: gridState.trackSizes }).catch(() => {});
+}
+
+/** 지금 배치를 구분하는 키 (예: '4-wide', '3-tall') */
+function getLayoutKey() {
+  return `${gridState.channels.length}-${gridState.body?.dataset.shape === 'tall' ? 'tall' : 'wide'}`;
+}
+
+/** 비율 배열을 grid-template 값으로 바꿉니다. (칸 안 내용 때문에 늘어나지 않도록 minmax(0, …)) */
+function toTrackTemplate(weights) {
+  return weights.map((weight) => `minmax(0, ${weight.toFixed(3)}fr)`).join(' ');
+}
+
+/** 지금 그려진 열 또는 행의 실제 크기(px) 목록을 읽습니다. */
+function readTrackPixels(axis) {
+  const value = getComputedStyle(gridState.body)[axis === 'columns' ? 'gridTemplateColumns' : 'gridTemplateRows'];
+  return value.split(/\s+/).map((size) => parseFloat(size)).filter((size) => Number.isFinite(size));
+}
+
+/** 저장된 크기를 지금 배치에 적용하고 손잡이를 다시 만듭니다. (포커스 모드에서는 끔) */
+function applyTrackSizes() {
+  const body = gridState.body;
+  if (!body || !gridState.resizeLayer) return;
+  body.style.gridTemplateColumns = '';
+  body.style.gridTemplateRows = '';
+  if (gridState.focusId || gridState.channels.length < 2) {
+    gridState.resizeLayer.replaceChildren();
+    return;
+  }
+  const counts = { columns: readTrackPixels('columns').length, rows: readTrackPixels('rows').length };
+  const sizes = gridState.trackSizes[getLayoutKey()] || {};
+  if (sizes.columns?.length === counts.columns) body.style.gridTemplateColumns = toTrackTemplate(sizes.columns);
+  if (sizes.rows?.length === counts.rows) body.style.gridTemplateRows = toTrackTemplate(sizes.rows);
+  const handles = [];
+  ['columns', 'rows'].forEach((axis) => {
+    for (let index = 0; index < counts[axis] - 1; index += 1) handles.push(createResizeHandle(axis, index));
+  });
+  gridState.resizeLayer.replaceChildren(...handles);
+  positionResizeHandles();
+}
+
+/** 칸 경계 손잡이 하나를 만듭니다. */
+function createResizeHandle(axis, index) {
+  const handle = document.createElement('div');
+  handle.className = `chzzk-grid-track-handle chzzk-grid-track-handle-${axis}`;
+  handle.dataset.axis = axis;
+  handle.dataset.index = String(index);
+  handle.title = '끌어서 칸 크기 조절 · 더블클릭하면 원래대로';
+  handle.addEventListener('pointerdown', (event) => startTrackResize(event, axis, index));
+  handle.addEventListener('dblclick', () => resetTrackSizes(axis));
+  return handle;
+}
+
+/** 손잡이를 실제 칸 경계 위치로 옮깁니다. */
+function positionResizeHandles() {
+  const layer = gridState.resizeLayer;
+  if (!layer?.childElementCount || !gridState.body) return;
+  const gap = parseFloat(getComputedStyle(gridState.body).columnGap) || 0;
+  const pixels = { columns: readTrackPixels('columns'), rows: readTrackPixels('rows') };
+  layer.querySelectorAll('.chzzk-grid-track-handle').forEach((handle) => {
+    const sizes = pixels[handle.dataset.axis];
+    const index = Number(handle.dataset.index);
+    const offset = sizes.slice(0, index + 1).reduce((sum, size) => sum + size, 0) + gap * index + gap / 2;
+    handle.style[handle.dataset.axis === 'columns' ? 'left' : 'top'] = `${offset}px`;
+  });
+}
+
+/** 손잡이를 끌어 이웃한 두 열(또는 행)의 크기를 바꿉니다. */
+function startTrackResize(event, axis, index) {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const sizes = readTrackPixels(axis);
+  if (sizes.length < index + 2) return;
+  const start = axis === 'columns' ? event.clientX : event.clientY;
+  const pair = sizes[index] + sizes[index + 1];
+  const minSize = pair * MIN_TRACK_RATIO;
+  const overlay = gridState.overlay;
+  overlay?.classList.add('chzzk-grid-resizing', `chzzk-grid-resizing-${axis}`);
+  const handleMove = (moveEvent) => {
+    const delta = (axis === 'columns' ? moveEvent.clientX : moveEvent.clientY) - start;
+    const first = Math.min(pair - minSize, Math.max(minSize, sizes[index] + delta));
+    const next = [...sizes];
+    next[index] = first;
+    next[index + 1] = pair - first;
+    setTrackWeights(axis, next);
+  };
+  const handleUp = () => {
+    window.removeEventListener('pointermove', handleMove);
+    window.removeEventListener('pointerup', handleUp);
+    overlay?.classList.remove('chzzk-grid-resizing', `chzzk-grid-resizing-${axis}`);
+    saveTrackSizes();
+  };
+  window.addEventListener('pointermove', handleMove);
+  window.addEventListener('pointerup', handleUp);
+}
+
+/** 크기(px) 목록을 비율(같은 크기 = 1)로 바꿔 적용하고 기억합니다. */
+function setTrackWeights(axis, pixels) {
+  const total = pixels.reduce((sum, size) => sum + size, 0);
+  if (!total) return;
+  const weights = pixels.map((size) => (size / total) * pixels.length);
+  const key = getLayoutKey();
+  gridState.trackSizes[key] = { ...gridState.trackSizes[key], [axis]: weights };
+  gridState.body.style[axis === 'columns' ? 'gridTemplateColumns' : 'gridTemplateRows'] = toTrackTemplate(weights);
+  positionResizeHandles();
+}
+
+/** 더블클릭: 이 방향(열 또는 행)의 칸 크기를 똑같이 되돌립니다. */
+function resetTrackSizes(axis) {
+  const key = getLayoutKey();
+  const entry = { ...gridState.trackSizes[key] };
+  delete entry[axis];
+  gridState.trackSizes[key] = entry;
+  applyTrackSizes();
+  saveTrackSizes();
 }
 
 /* ---------------------------------------------------------
@@ -2013,6 +2180,8 @@ function closeGrid() {
   Object.assign(gridState, {
     overlay: null, body: null, sideChat: null, sideChannelId: null, cells: new Map(), channels: [], expanded: false, syncTimer: null, watchTimer: null, lastRect: null, focusId: null,
   });
+  gridState.resizeObserver?.disconnect();
+  Object.assign(gridState, { resizeLayer: null, resizeObserver: null });
   restoreOriginalVideo();
 }
 

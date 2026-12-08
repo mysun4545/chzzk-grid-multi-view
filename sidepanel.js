@@ -140,7 +140,7 @@ function getVisibleEntries() {
 function buildSearchText(entry) {
   const names = entry.channels.map((channel) => channel.name);
   const titles = entry.channels.map((channel) => state.statuses[channel.id]?.title || '');
-  return [...names, ...(entry.tags || []), ...titles].join(' ').toLowerCase();
+  return [entry.title || '', ...names, ...(entry.tags || []), ...titles].join(' ').toLowerCase();
 }
 
 /* ---------------------------------------------------------
@@ -179,11 +179,12 @@ function createEntryCard(entry) {
   meta.append(
     createElement('span', 'chzzk-grid-layout-badge', entry.layout || `${entry.channels.length}분할`),
     createElement('span', 'chzzk-grid-card-date', DATE_FORMATTER.format(new Date(entry.lastViewedAt))),
-    createElement('span', 'chzzk-grid-card-count', `${entry.viewCount || 1}회 시청`),
+    createElement('span', 'chzzk-grid-card-count', entry.viewCount === 0 ? '저장만 함' : `${entry.viewCount || 1}회 시청`),
   );
   const channels = createElement('ul', 'chzzk-grid-channel-list');
   channels.append(...entry.channels.map(createChannelRow));
   card.append(meta);
+  if (entry.title) card.append(createElement('div', 'chzzk-grid-card-title', `💾 ${entry.title}`));
   const thumbnail = createThumbnail(entry);
   if (thumbnail) card.append(thumbnail);
   card.append(channels, createTagRow(entry), createCardActions(entry));
@@ -238,10 +239,31 @@ function createLiveBadge(status) {
 function createLiveDetail(status) {
   const detail = createElement('div', 'chzzk-grid-channel-title', status.title || '(제목 없음)');
   detail.title = status.title || '';
-  const extra = [status.category, status.viewers ? `${status.viewers.toLocaleString('ko-KR')}명` : '']
+  const extra = [status.category, status.viewers ? `${status.viewers.toLocaleString('ko-KR')}명` : '', formatElapsed(status.openedAt)]
     .filter(Boolean).join(' · ');
   if (extra) detail.append(createElement('span', 'chzzk-grid-channel-extra', ` ${extra}`));
+  if (status.openedAt) detail.title = `${status.title || ''}
+${formatStartTime(status.openedAt)} 방송 시작`.trim();
   return detail;
+}
+
+/** 방송 시작부터 지금까지를 '⏱ 2시간 5분째' / '⏱ 12분째' 형태로 바꿉니다. (모르면 빈 문자열) */
+function formatElapsed(openedAt) {
+  if (!openedAt) return '';
+  const minutes = Math.max(0, Math.floor((Date.now() - openedAt) / 60000));
+  const hours = Math.floor(minutes / 60);
+  if (!hours) return `⏱ ${minutes}분째`;
+  return `⏱ ${hours}시간${minutes % 60 ? ` ${minutes % 60}분` : ''}째`;
+}
+
+/** 방송 시작 시각을 '오늘 오후 2:30' / '어제 오후 11:05' 형태로 바꿉니다. */
+function formatStartTime(openedAt) {
+  const date = new Date(openedAt);
+  const today = new Date();
+  const clock = date.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+  if (date.toDateString() === today.toDateString()) return `오늘 ${clock}`;
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  return date.toDateString() === yesterday.toDateString() ? `어제 ${clock}` : `${DAY_FORMATTER.format(date)} ${clock}`;
 }
 
 /** 해시태그 줄을 만듭니다. */
@@ -758,6 +780,9 @@ function bindEvents() {
   $('test-button').addEventListener('click', testConnections);
   $('clear-button').addEventListener('click', clearHistory);
   $('highlight-clear-button').addEventListener('click', clearHighlights);
+  document.querySelectorAll('[data-dashboard]').forEach((button) => {
+    button.addEventListener('click', () => sendMessage({ type: 'OPEN_DASHBOARD', tab: button.dataset.dashboard }));
+  });
   bindToolEvents();
 }
 
