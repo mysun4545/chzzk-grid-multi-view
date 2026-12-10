@@ -11,8 +11,9 @@
     <div class="chzzk-grid-panel-title-row">
       <h1 class="chzzk-grid-panel-title">치즈그리드 <span>CHZZK Grid</span></h1>
       <div class="chzzk-grid-dash-header-actions">
-        <button type="button" class="chzzk-grid-panel-button chzzk-grid-dash-open-button" data-dashboard="live" title="새 탭에서 대시보드를 엽니다">🖥️ 대시보드</button>
-        <a class="chzzk-grid-panel-button chzzk-grid-dash-open-button chzzk-grid-dash-link-button" href="welcome.html" target="_blank" title="사용법 안내 페이지를 엽니다">❓</a>
+        <button id="panel-window-button" type="button" hidden class="chzzk-grid-panel-button chzzk-grid-dash-open-button" title="치지직 화면 위에 미니 패널로 띄웁니다 (Alt+Q)">띄우기</button>
+        <button type="button" class="chzzk-grid-panel-button chzzk-grid-dash-open-button" data-dashboard="live" title="새 탭에서 대시보드를 엽니다">대시보드</button>
+        <a class="chzzk-grid-panel-button chzzk-grid-dash-open-button chzzk-grid-dash-link-button" href="welcome.html" target="_blank" title="사용법 안내 페이지를 엽니다">사용법</a>
       </div>
     </div>
     <nav class="chzzk-grid-tabs" aria-label="패널 메뉴">
@@ -34,37 +35,37 @@
       <p id="status-message" class="chzzk-grid-status" role="status"></p>
       <ul id="history-list" class="chzzk-grid-history-list"></ul>
       <div id="empty-message" class="chzzk-grid-empty" hidden>
-        <p class="chzzk-grid-empty-title">아직 기록이 없습니다</p>
-        <p class="chzzk-grid-empty-description">치지직 방송을 보다가 왼쪽 팔로우 채널을 플레이어 위로 끌어다 놓아 보세요.<br>
-          2개 이상의 채널을 함께 보면 이곳에 자동으로 기록됩니다.</p>
+        <p class="chzzk-grid-empty-title">아직 기록이 없어요</p>
+        <p class="chzzk-grid-empty-description">방송 보다가 왼쪽 팔로우 채널을 플레이어로 끌어 놓으면 시작돼요.<br>
+          두 채널 이상 같이 보면 여기 남아요.</p>
       </div>
     </section>
 
-    <!-- 🎬 하이라이트 앨범 (채팅 폭발 순간 자동 캡처) -->
+    <!-- 하이라이트 앨범 (채팅 폭발 순간 자동 캡처) -->
     <section id="highlight-view" class="chzzk-grid-view" hidden>
       <div class="chzzk-grid-list-toolbar">
         <span id="highlight-count" class="chzzk-grid-highlight-count"></span>
-        <button type="button" class="chzzk-grid-panel-button" data-dashboard="highlights" title="새 탭 갤러리에서 크게 봅니다">🖼️ 크게 보기</button>
+        <button type="button" class="chzzk-grid-panel-button" data-dashboard="highlights" title="새 탭 갤러리에서 크게 봅니다">크게 보기</button>
         <button id="highlight-clear-button" type="button" class="chzzk-grid-panel-button chzzk-grid-danger" hidden>모두 지우기</button>
       </div>
       <ul id="highlight-list" class="chzzk-grid-history-list"></ul>
       <div id="highlight-empty" class="chzzk-grid-empty">
-        <p class="chzzk-grid-empty-title">아직 하이라이트가 없습니다</p>
-        <p>멀티뷰로 보는 중에 채팅이 🔥 폭발하면<br>그 순간을 자동으로 찍어 이곳에 모아 둡니다.</p>
+        <p class="chzzk-grid-empty-title">아직 하이라이트가 없어요</p>
+        <p>채팅이 확 몰리는 순간을<br>알아서 찍어 여기 모아 둬요.</p>
       </div>
     </section>
 
-    <!-- 🛠 도구: 키워드 알림 + 시청 리포트 (둘 다 켜고 끌 수 있음) -->
+    <!-- 도구: 키워드 알림 + 시청 리포트 (둘 다 켜고 끌 수 있음) -->
     <section id="tools-view" class="chzzk-grid-view" hidden>
       <p id="tools-message" class="chzzk-grid-status" role="status"></p>
       <section class="chzzk-grid-tool-card">
         <div class="chzzk-grid-tool-header">
-          <h2>🗣️ 키워드 알림</h2>
+          <h2>키워드 알림</h2>
           <label class="chzzk-grid-switch" title="키워드 알림 켜기 / 끄기">
             <input id="keyword-enabled" type="checkbox"><span aria-hidden="true"></span>
           </label>
         </div>
-        <p class="chzzk-grid-help">멀티뷰로 보는 방송의 채팅에 이 단어가 나오면 화면에 알려드려요.</p>
+        <p class="chzzk-grid-help">보고 있는 방송 채팅에 이 단어가 나오면 알려 줘요.</p>
         <div id="keyword-chips" class="chzzk-grid-keyword-chips"></div>
         <form id="keyword-form" class="chzzk-grid-keyword-form" autocomplete="off">
           <input id="keyword-input" class="chzzk-grid-input" type="text" maxlength="20" placeholder="예: 합방, 이벤트, 내 닉네임">
@@ -77,23 +78,23 @@
 
       <section class="chzzk-grid-tool-card">
         <div class="chzzk-grid-tool-header">
-          <h2>📊 시청 리포트</h2>
+          <h2>시청 리포트</h2>
           <label class="chzzk-grid-switch" title="시청 기록 켜기 / 끄기">
             <input id="report-enabled" type="checkbox"><span aria-hidden="true"></span>
           </label>
         </div>
-        <p class="chzzk-grid-help">멀티뷰를 보는 동안 1분마다 시청 시간을 기록해요. 최근 7일 기준이에요.</p>
+        <p class="chzzk-grid-help">멀티뷰 본 시간을 1분 단위로 모아요. (최근 7일)</p>
         <div id="report-body"></div>
-        <button type="button" class="chzzk-grid-panel-button" data-dashboard="report" title="새 탭에서 최근 9주 리포트를 봅니다">📊 큰 화면으로 보기</button>
+        <button type="button" class="chzzk-grid-panel-button" data-dashboard="report" title="새 탭에서 최근 9주 리포트를 봅니다">큰 화면으로 보기</button>
         <button id="report-reset" type="button" class="chzzk-grid-panel-button chzzk-grid-danger">시청 기록 초기화</button>
       </section>
 
       <section class="chzzk-grid-tool-card">
         <div class="chzzk-grid-tool-header">
-          <h2>💾 기록 백업</h2>
+          <h2>기록 백업</h2>
         </div>
-        <p class="chzzk-grid-help">히스토리·즐겨찾기·하이라이트·시청 기록을 파일로 저장해 다른 컴퓨터로 옮겨요. (API 키는 빠져요)</p>
-        <button type="button" class="chzzk-grid-panel-button" data-dashboard="backup" title="대시보드에서 백업 창을 엽니다">💾 백업 / 불러오기</button>
+        <p class="chzzk-grid-help">기록을 파일 하나로 옮겨요. API 키는 안 들어가요.</p>
+        <button type="button" class="chzzk-grid-panel-button" data-dashboard="backup" title="대시보드에서 백업 창을 엽니다">백업 / 불러오기</button>
       </section>
     </section>
     <div id="chart-tooltip" class="chzzk-grid-chart-tooltip" role="tooltip" hidden></div>
@@ -105,7 +106,7 @@
           <legend>치지직 Open API</legend>
           <p class="chzzk-grid-help">
             <a href="https://developers.chzzk.naver.com/" target="_blank" rel="noopener">치지직 개발자 센터</a>에서
-            애플리케이션을 등록하고 발급받은 Client ID / Secret을 입력하세요. 방송 상태(LIVE)와 채널 정보를 불러옵니다.
+            애플리케이션을 등록하고 발급받은 Client ID / Secret을 넣어 주세요. 방송 상태(LIVE)와 채널 정보를 불러옵니다.
           </p>
           <label>Client ID
             <input id="chzzk-client-id" class="chzzk-grid-input" type="text" spellcheck="false">

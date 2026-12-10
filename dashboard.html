@@ -13,15 +13,15 @@
       <div class="chzzk-grid-panel-title-row">
         <h1 class="chzzk-grid-panel-title">치즈그리드 <span>대시보드</span></h1>
         <div class="chzzk-grid-dash-header-actions">
-          <button id="backup-open" type="button" class="chzzk-grid-panel-button" title="기록을 파일로 저장하거나 불러옵니다">💾 백업</button>
-          <a class="chzzk-grid-panel-button chzzk-grid-dash-link-button" href="welcome.html" target="_blank" title="사용법 안내 페이지를 엽니다">❓ 사용법</a>
+          <button id="backup-open" type="button" class="chzzk-grid-panel-button" title="기록을 파일로 저장하거나 불러옵니다">백업</button>
+          <a class="chzzk-grid-panel-button chzzk-grid-dash-link-button" href="welcome.html" target="_blank" title="사용법 안내 페이지를 엽니다">사용법</a>
         </div>
       </div>
       <nav class="chzzk-grid-tabs" aria-label="대시보드 메뉴">
-        <button type="button" class="chzzk-grid-tab chzzk-grid-tab-active" data-tab="live">📺 라이브</button>
-        <button type="button" class="chzzk-grid-tab" data-tab="highlights">🎬 하이라이트</button>
-        <button type="button" class="chzzk-grid-tab" data-tab="report">📊 리포트</button>
-        <button type="button" class="chzzk-grid-tab" data-tab="explore">🔍 탐색</button>
+        <button type="button" class="chzzk-grid-tab chzzk-grid-tab-active" data-tab="live">라이브</button>
+        <button type="button" class="chzzk-grid-tab" data-tab="highlights">하이라이트</button>
+        <button type="button" class="chzzk-grid-tab" data-tab="report">리포트</button>
+        <button type="button" class="chzzk-grid-tab" data-tab="explore">탐색</button>
       </nav>
     </div>
   </header>
@@ -29,7 +29,7 @@
   <main class="chzzk-grid-dash-main">
     <p id="dash-message" class="chzzk-grid-status" role="status"></p>
 
-    <!-- 📺 라이브: 내가 본 채널 중 방송 중 + 지금 다 모인 조합 + 인기 라이브 -->
+    <!-- 라이브: 내가 본 채널 중 방송 중 + 지금 다 모인 조합 + 인기 라이브 -->
     <section id="live-view" class="chzzk-grid-dash-view">
       <div class="chzzk-grid-dash-toolbar">
         <input id="live-search" class="chzzk-grid-input" type="search" placeholder="채널명 · 방송 제목 · 카테고리 검색">
@@ -37,36 +37,36 @@
         <button id="live-refresh" type="button" class="chzzk-grid-panel-button">새로고침</button>
       </div>
       <form id="channel-add-form" class="chzzk-grid-dash-toolbar" autocomplete="off">
-        <input id="channel-add-input" class="chzzk-grid-input" type="text" spellcheck="false" placeholder="목록에 없는 방송은 치지직 채널 주소나 ID를 붙여 넣어 담을 수 있어요">
+        <input id="channel-add-input" class="chzzk-grid-input" type="text" spellcheck="false" placeholder="목록에 없는 채널은 주소나 ID를 붙여 넣기">
         <button type="submit" class="chzzk-grid-panel-button" data-action="select">+ 담기</button>
-        <button type="submit" class="chzzk-grid-panel-button" data-action="alert" title="이 채널이 방송을 켜면 윈도우 알림으로 알려 드려요">🔔 알림 받기</button>
+        <button type="submit" class="chzzk-grid-panel-button" data-action="alert" title="이 채널이 방송을 켜면 윈도우 알림으로 알려 드려요">알림 받기</button>
       </form>
 
       <div id="combo-section" hidden>
-        <h2 class="chzzk-grid-dash-heading">🎯 지금 다 모인 조합 <span class="chzzk-grid-dash-muted">히스토리 조합의 멤버가 모두 방송 중이에요</span></h2>
+        <h2 class="chzzk-grid-dash-heading">지금 다 모인 조합 <span class="chzzk-grid-dash-muted">예전에 같이 본 멤버가 전부 켰어요</span></h2>
         <div id="combo-list" class="chzzk-grid-dash-combos"></div>
       </div>
 
       <div id="recommend-section" hidden>
-        <h2 class="chzzk-grid-dash-heading">🎲 오늘의 추천 조합 <span class="chzzk-grid-dash-muted">최근 30일 동안 자주 본 채널 중 지금 방송 중</span></h2>
+        <h2 class="chzzk-grid-dash-heading">이 조합 어때요 <span class="chzzk-grid-dash-muted">요즘 자주 본 채널 중 지금 켠 사람들</span></h2>
         <div id="recommend-list" class="chzzk-grid-dash-combos"></div>
       </div>
 
       <div id="saved-section" hidden>
-        <h2 class="chzzk-grid-dash-heading">💾 저장한 조합 <span class="chzzk-grid-dash-muted">담기를 누르면 아래 선택 바로 불러와요 · 멤버가 모두 켜면 🔔 알림</span></h2>
+        <h2 class="chzzk-grid-dash-heading">저장한 조합 <span class="chzzk-grid-dash-muted">멤버가 다 켜면 알림</span></h2>
         <div id="saved-list" class="chzzk-grid-dash-combos"></div>
       </div>
 
       <div id="alert-section" hidden>
-        <h2 class="chzzk-grid-dash-heading">🔔 방송 알림 채널 <span class="chzzk-grid-dash-muted">방송을 켜면 3분 안에 알려 드려요 · 카드의 🔔로 켜고 끄기</span></h2>
+        <h2 class="chzzk-grid-dash-heading">방송 알림 <span class="chzzk-grid-dash-muted">켜면 3분 안에 알려 줘요</span></h2>
         <div id="alert-list" class="chzzk-grid-dash-chips"></div>
       </div>
 
-      <h2 class="chzzk-grid-dash-heading">⭐ 내가 본 채널 중 방송 중 <span id="my-live-count" class="chzzk-grid-dash-muted"></span></h2>
+      <h2 class="chzzk-grid-dash-heading">내 채널 중 방송 중 <span id="my-live-count" class="chzzk-grid-dash-muted"></span></h2>
       <div id="my-live-grid" class="chzzk-grid-dash-cards"></div>
       <p id="my-live-empty" class="chzzk-grid-dash-empty" hidden></p>
 
-      <h2 class="chzzk-grid-dash-heading">🔥 지금 인기 라이브 <span class="chzzk-grid-dash-muted">시청자 많은 순</span></h2>
+      <h2 class="chzzk-grid-dash-heading">지금 인기 라이브 <span class="chzzk-grid-dash-muted">시청자 많은 순</span></h2>
       <div id="top-live-grid" class="chzzk-grid-dash-cards"></div>
       <p id="top-live-empty" class="chzzk-grid-dash-empty" hidden></p>
       <div class="chzzk-grid-dash-more">
@@ -74,25 +74,25 @@
       </div>
     </section>
 
-    <!-- 🎬 하이라이트 갤러리 -->
+    <!-- 하이라이트 갤러리 -->
     <section id="highlights-view" class="chzzk-grid-dash-view" hidden>
       <div id="gallery-filters" class="chzzk-grid-dash-chips"></div>
       <div id="gallery-grid" class="chzzk-grid-dash-gallery"></div>
       <div id="gallery-empty" class="chzzk-grid-dash-empty" hidden>
         <p class="chzzk-grid-empty-title">아직 하이라이트가 없어요</p>
-        <p>멀티뷰로 보는 중에 채팅이 🔥 폭발하면 그 순간을 자동으로 찍어 여기에 모아 둬요.</p>
+        <p>채팅이 확 몰리는 순간을 알아서 찍어 여기 모아 둬요.</p>
       </div>
     </section>
 
-    <!-- 📊 시청 리포트 (최근 9주) -->
+    <!-- 시청 리포트 (최근 9주) -->
     <section id="report-view" class="chzzk-grid-dash-view" hidden>
       <div id="dash-report-body"></div>
     </section>
 
-    <!-- 🔍 카테고리 탐색 -->
+    <!-- 카테고리 탐색 -->
     <section id="explore-view" class="chzzk-grid-dash-view" hidden>
       <form id="category-form" class="chzzk-grid-dash-toolbar" autocomplete="off">
-        <input id="category-input" class="chzzk-grid-input" type="search" maxlength="30" placeholder="카테고리 검색 (예: 리그 오브 레전드, 저스트 채팅, 마인크래프트)">
+        <input id="category-input" class="chzzk-grid-input" type="search" maxlength="30" placeholder="카테고리 검색 (예: 저스트 채팅)">
         <button type="submit" class="chzzk-grid-panel-button chzzk-grid-primary">검색</button>
       </form>
       <div id="category-results" class="chzzk-grid-dash-categories"></div>
@@ -110,8 +110,8 @@
   <div id="selection-bar" class="chzzk-grid-dash-selection" hidden>
     <div id="selection-picks" class="chzzk-grid-dash-picks" aria-label="담은 채널 (끌어서 순서 바꾸기)"></div>
     <span id="selection-count" class="chzzk-grid-dash-muted"></span>
-    <button id="selection-open" type="button" class="chzzk-grid-panel-button chzzk-grid-primary">▶ 멀티뷰로 보기</button>
-    <button id="selection-save" type="button" class="chzzk-grid-panel-button" title="이름을 붙여 즐겨찾기 조합으로 저장합니다">💾 저장</button>
+    <button id="selection-open" type="button" class="chzzk-grid-panel-button chzzk-grid-primary">멀티뷰로 보기</button>
+    <button id="selection-save" type="button" class="chzzk-grid-panel-button" title="이름을 붙여 즐겨찾기 조합으로 저장합니다">저장</button>
     <button id="selection-clear" type="button" class="chzzk-grid-panel-button">선택 해제</button>
   </div>
 
@@ -119,9 +119,9 @@
   <dialog id="lightbox" class="chzzk-grid-dash-lightbox" aria-label="하이라이트 크게 보기">
     <img id="lightbox-image" alt="">
     <div class="chzzk-grid-dash-lightbox-bar">
-      <button id="lightbox-prev" type="button" class="chzzk-grid-panel-button" title="이전 (←)">◀</button>
+      <button id="lightbox-prev" type="button" class="chzzk-grid-panel-button" title="이전 (←)">이전</button>
       <div id="lightbox-info" class="chzzk-grid-dash-lightbox-info"></div>
-      <button id="lightbox-next" type="button" class="chzzk-grid-panel-button" title="다음 (→)">▶</button>
+      <button id="lightbox-next" type="button" class="chzzk-grid-panel-button" title="다음 (→)">다음</button>
     </div>
     <div class="chzzk-grid-dash-lightbox-actions">
       <button id="lightbox-open" type="button" class="chzzk-grid-panel-button chzzk-grid-primary">방송 열기</button>
@@ -131,17 +131,17 @@
     </div>
   </dialog>
 
-  <!-- 💾 기록 백업 / 불러오기 -->
+  <!-- 기록 백업 / 불러오기 -->
   <dialog id="backup-dialog" class="chzzk-grid-dash-lightbox chzzk-grid-dash-backup" aria-label="기록 백업 / 불러오기">
-    <h2>💾 기록 백업 / 불러오기</h2>
-    <p class="chzzk-grid-dash-muted">히스토리 · 즐겨찾기 · 하이라이트 · 시청 기록 · 키워드 · 알림 채널을 파일 하나로 옮길 수 있어요.<br>API 키는 백업에 들어가지 않아요.</p>
+    <h2>기록 백업 / 불러오기</h2>
+    <p class="chzzk-grid-dash-muted">기록을 파일 하나로 옮겨요. API 키는 안 들어가요.</p>
     <section class="chzzk-grid-dash-backup-card">
-      <h3>⬇ 내보내기</h3>
+      <h3>내보내기</h3>
       <label class="chzzk-grid-checkbox"><input id="backup-include-highlights" type="checkbox" checked> 하이라이트 사진도 넣기 (파일이 커져요)</label>
       <button id="backup-export" type="button" class="chzzk-grid-panel-button chzzk-grid-primary">백업 파일 저장</button>
     </section>
     <section class="chzzk-grid-dash-backup-card">
-      <h3>📂 불러오기</h3>
+      <h3>불러오기</h3>
       <label class="chzzk-grid-checkbox"><input type="radio" name="backup-mode" value="merge" checked> 지금 기록에 합치기 (추천)</label>
       <label class="chzzk-grid-checkbox"><input type="radio" name="backup-mode" value="replace"> 지금 기록을 백업 내용으로 바꾸기</label>
       <input id="backup-file" type="file" accept=".json,application/json" hidden>

@@ -81,9 +81,9 @@ function createChip(text, active, onClick) {
 async function sendMessage(message) {
   try {
     const response = await chrome.runtime.sendMessage(message);
-    return response || { ok: false, error: '응답이 없습니다' };
+    return response || { ok: false, error: '응답이 없어요' };
   } catch (error) {
-    return { ok: false, error: '확장 프로그램 백그라운드와 통신할 수 없습니다' };
+    return { ok: false, error: '확장 프로그램이 응답하지 않아요. 새로고침해 보세요' };
   }
 }
 
@@ -147,7 +147,7 @@ async function loadLocalData() {
     const alerts = data[STORAGE_KEYS.ALERTS];
     state.channelAlerts = alerts && typeof alerts === 'object' ? alerts : {};
   } catch (error) {
-    setMessage('저장된 기록을 불러올 수 없습니다', 'error');
+    setMessage('기록을 못 불러왔어요', 'error');
   }
 }
 
@@ -156,7 +156,7 @@ async function loadLives(force = false) {
   if (state.loadingLives) return;
   state.loadingLives = true;
   $('live-refresh').disabled = true;
-  if (!state.lives.length) setMessage('지금 방송 중인 라이브를 불러오는 중이에요... (몇 초 걸릴 수 있어요)');
+  if (!state.lives.length) setMessage('라이브 불러오는 중…');
   const response = await sendMessage({ type: 'FETCH_LIVE_LIST', force });
   state.loadingLives = false;
   $('live-refresh').disabled = false;
@@ -166,7 +166,7 @@ async function loadLives(force = false) {
     state.liveError = '';
     setMessage('');
   } else {
-    state.liveError = response.error || '라이브 목록을 불러올 수 없습니다';
+    state.liveError = response.error || '라이브 목록을 못 불러왔어요';
     setMessage(state.liveError, 'error');
   }
   renderLiveTab();
@@ -221,9 +221,9 @@ function renderLiveTab() {
 /** '내가 본 채널' 영역이 비었을 때의 안내 문구를 고릅니다. */
 function getMyLiveEmptyText(known, mine) {
   if (!state.lives.length || mine.length) return '';
-  if (!known.size) return '아직 히스토리가 없어요. 멀티뷰로 함께 본 채널이 여기에 모여요.';
+  if (!known.size) return '아직 히스토리가 없어요.';
   if (state.liveQuery) return '검색 결과가 없어요';
-  return `내가 본 채널 ${known.size}명 중 지금 방송 중인 채널이 없어요. (인기 상위 ${state.lives.length}개 방송 안에서 찾아요)`;
+  return `본 채널 ${known.size}명 중 지금 켠 사람이 없어요 (인기 ${state.lives.length}개 안에서 찾음)`;
 }
 
 /** 라이브 카드 목록을 그립니다. */
@@ -265,11 +265,11 @@ function createLiveThumb(live) {
     image.addEventListener('error', () => image.remove());
     thumb.append(image);
   } else {
-    thumb.append(createElement('span', 'chzzk-grid-dash-thumb-empty', live.adult ? '🔞 연령 제한 방송' : '📺'));
+    thumb.append(createElement('span', 'chzzk-grid-dash-thumb-empty', live.adult ? '연령 제한 방송' : '미리보기 없음'));
   }
   thumb.append(
     createElement('span', 'chzzk-grid-badge chzzk-grid-badge-live chzzk-grid-dash-thumb-live', 'LIVE'),
-    createElement('span', 'chzzk-grid-dash-thumb-viewers', `👤 ${NUMBER_FORMATTER.format(live.viewers || 0)}`),
+    createElement('span', 'chzzk-grid-dash-thumb-viewers', `시청자 ${NUMBER_FORMATTER.format(live.viewers || 0)}`),
     createElement('span', 'chzzk-grid-dash-check', '✓'),
   );
   if (live.openedAt) {
@@ -280,13 +280,13 @@ function createLiveThumb(live) {
   return thumb;
 }
 
-/** 방송 시작부터 지금까지를 '⏱ 2시간 5분째' / '⏱ 12분째' 형태로 바꿉니다. (모르면 빈 문자열) */
+/** 방송 시작부터 지금까지를 '2시간 5분째' / '12분째' 형태로 바꿉니다. (모르면 빈 문자열) */
 function formatElapsed(openedAt) {
   if (!openedAt) return '';
   const minutes = Math.max(0, Math.floor((Date.now() - openedAt) / 60000));
   const hours = Math.floor(minutes / 60);
-  if (!hours) return `⏱ ${minutes}분째`;
-  return `⏱ ${hours}시간${minutes % 60 ? ` ${minutes % 60}분` : ''}째`;
+  if (!hours) return `${minutes}분째`;
+  return `${hours}시간${minutes % 60 ? ` ${minutes % 60}분` : ''}째`;
 }
 
 /** 방송 시작 시각을 '오늘 오후 2:30' / '어제 오후 11:05' 형태로 바꿉니다. */
@@ -307,7 +307,7 @@ function createLiveInfo(live) {
     createAvatar(live),
     createElement('strong', 'chzzk-grid-dash-card-name', live.name),
     createAlertButton(live),
-    createButton('↗', '이 방송만 새 탭에서 열기', () => sendMessage({ type: 'OPEN_TABS', channelIds: [live.id] }), 'chzzk-grid-dash-icon-button'),
+    createButton('새 탭', '이 방송만 새 탭에서 열기', () => sendMessage({ type: 'OPEN_TABS', channelIds: [live.id] }), 'chzzk-grid-dash-icon-button'),
   );
   const title = createElement('p', 'chzzk-grid-dash-card-title', live.title || '(제목 없음)');
   title.title = live.title || '';
@@ -338,7 +338,7 @@ function createComboCard(entry, liveById) {
   card.append(
     avatars,
     names,
-    createButton('▶ 멀티뷰로 보기', '이 조합으로 멀티뷰를 엽니다', () => openMultiview(channels), 'chzzk-grid-primary'),
+    createButton('멀티뷰로 보기', '이 조합으로 멀티뷰를 엽니다', () => openMultiview(channels), 'chzzk-grid-primary'),
   );
   return card;
 }
@@ -352,7 +352,7 @@ function toggleSelection(live) {
   if (state.selected.has(live.id)) {
     state.selected.delete(live.id);
   } else if (state.selected.size >= MAX_SELECTION) {
-    setMessage(`멀티뷰는 최대 ${MAX_SELECTION}개까지 담을 수 있어요`, 'error');
+    setMessage(`${MAX_SELECTION}개까지만 담을 수 있어요`, 'error');
     return;
   } else {
     state.selected.set(live.id, toChannel(live));
@@ -371,7 +371,7 @@ function syncSelection() {
   $('selection-bar').hidden = !channels.length || !SELECTION_TABS.includes(state.tab);
   $('selection-picks').replaceChildren(...channels.map(createSelectionPick));
   $('selection-count').textContent = `${channels.length} / ${MAX_SELECTION}`;
-  $('selection-open').textContent = channels.length === 1 ? '▶ 방송 보기' : `▶ ${channels.length}분할로 보기`;
+  $('selection-open').textContent = channels.length === 1 ? '방송 보기' : `${channels.length}분할로 보기`;
   $('selection-save').disabled = channels.length < 2;
   $('selection-save').title = channels.length < 2 ? '2개 이상 담으면 조합으로 저장할 수 있어요' : '이름을 붙여 즐겨찾기 조합으로 저장합니다';
 }
@@ -455,7 +455,7 @@ async function addChannelByLink(event) {
   const input = $('channel-add-input');
   const channelId = extractChannelId(input.value);
   if (!channelId) {
-    setMessage('치지직 채널 주소(chzzk.naver.com/...)나 32자리 채널 ID를 넣어 주세요', 'error');
+    setMessage('채널 주소나 32자리 ID를 넣어 주세요', 'error');
     return;
   }
   if (event.submitter?.dataset.action === 'alert') {
@@ -468,15 +468,15 @@ async function addChannelByLink(event) {
     return;
   }
   if (state.selected.size >= MAX_SELECTION) {
-    setMessage(`멀티뷰는 최대 ${MAX_SELECTION}개까지 담을 수 있어요`, 'error');
+    setMessage(`${MAX_SELECTION}개까지만 담을 수 있어요`, 'error');
     return;
   }
   const channel = await resolveChannel(channelId);
   state.selected.set(channelId, toChannel(channel));
   input.value = '';
   syncSelection();
-  const note = channel.status === 'OPEN' ? '' : ' (지금은 방송 중이 아닐 수 있어요)';
-  setMessage(`${channel.name} 채널을 담았어요${note}`, 'success');
+  const note = channel.status === 'OPEN' ? '' : ' (방송 중은 아닌 것 같아요)';
+  setMessage(`${channel.name} 담음${note}`, 'success');
 }
 
 /** 채널 ID로 이름·사진·방송 상태를 찾습니다. (라이브 목록 → 채널 정보 API 순) */
@@ -503,19 +503,19 @@ function buildComboKey(channels) {
 async function saveSelectionCombo() {
   const channels = [...state.selected.values()];
   if (channels.length < 2) {
-    setMessage('조합 저장은 2개 이상 담았을 때 할 수 있어요', 'error');
+    setMessage('2개 이상 담아야 저장돼요', 'error');
     return;
   }
   const existing = state.history.find((entry) => entry.comboKey === buildComboKey(channels));
-  const title = prompt('이 조합의 이름을 지어 주세요 (예: 롤 친구들)', existing?.title || '');
+  const title = prompt('조합 이름 (예: 롤 친구들)', existing?.title || '');
   if (title === null) return;
   const response = await sendMessage({ type: 'SAVE_FAVORITE_COMBO', channels, title });
   if (!response.ok) {
-    setMessage(response.error || '조합을 저장할 수 없습니다', 'error');
+    setMessage(response.error || '저장이 안 됐어요', 'error');
     return;
   }
   const label = title.trim() ? `'${title.trim()}'` : '이';
-  setMessage(`💾 ${label} 조합을 즐겨찾기에 저장했어요. 멤버가 모두 방송을 켜면 🔔 알려 드려요`, 'success');
+  setMessage(`${label} 조합 저장했어요`, 'success');
 }
 
 /** 즐겨찾기(저장한) 조합 목록을 그립니다. */
@@ -541,12 +541,12 @@ function createSavedCombo(entry, liveById) {
   const name = createElement('strong', 'chzzk-grid-dash-combo-names', entry.title || channels.map((channel) => channel.name).join(' × '));
   name.title = channels.map((channel) => channel.name).join(' × ');
   const allLive = liveCount === channels.length;
-  text.append(name, createElement('span', allLive ? 'chzzk-grid-dash-saved-badge' : 'chzzk-grid-dash-muted', allLive ? '🎯 다 모였어요! 모두 방송 중' : `${channels.length}명 중 ${liveCount}명 방송 중`));
+  text.append(name, createElement('span', allLive ? 'chzzk-grid-dash-saved-badge' : 'chzzk-grid-dash-muted', allLive ? '전원 방송 중' : `${channels.length}명 중 ${liveCount}명 방송 중`));
   item.append(
     avatars,
     text,
     createButton('담기', '아래 선택 바로 불러옵니다 (순서를 바꾸거나 더 담을 수 있어요)', () => loadComboToSelection(channels)),
-    createButton('▶', '이 조합으로 바로 멀티뷰를 엽니다', () => openMultiview(channels), 'chzzk-grid-primary'),
+    createButton('보기', '이 조합으로 바로 멀티뷰를 엽니다', () => openMultiview(channels), 'chzzk-grid-primary'),
   );
   return item;
 }
@@ -555,7 +555,7 @@ function createSavedCombo(entry, liveById) {
 function loadComboToSelection(channels) {
   state.selected = new Map(channels.slice(0, MAX_SELECTION).map((channel) => [channel.id, channel]));
   syncSelection();
-  setMessage('조합을 담았어요. 아래에서 순서를 바꾸거나 더 담을 수 있어요', 'success');
+  setMessage('조합을 담았어요', 'success');
 }
 
 /** 선택한 채널로 멀티뷰를 엽니다. (1개면 그냥 새 탭) */
@@ -575,10 +575,10 @@ async function openMultiview(channels) {
   if (!channels.length) return { ok: false };
   const response = await sendMessage({ type: 'RESTORE_MULTIVIEW', channels });
   if (!response.ok) {
-    setMessage(response.error || '멀티뷰를 열 수 없습니다', 'error');
+    setMessage(response.error || '멀티뷰를 못 열었어요', 'error');
     return response;
   }
-  setMessage('새 탭에서 멀티뷰를 여는 중이에요 ✨', 'success');
+  setMessage('새 탭에서 여는 중…', 'success');
   return response;
 }
 
@@ -586,10 +586,10 @@ async function openMultiview(channels) {
  * 🔔 채널 방송 알림 · 🎲 오늘의 추천 조합
  * --------------------------------------------------------- */
 
-/** 카드의 🔔 버튼: 이 채널이 방송을 켜면 알림 받기 (켜고 끄기) */
+/** 카드의 '알림' 버튼: 이 채널이 방송을 켜면 알림 받기 (켜고 끄기) */
 function createAlertButton(live) {
   const enabled = Boolean(state.channelAlerts[live.id]);
-  const button = createButton('🔔', enabled ? '방송 알림 끄기' : '이 채널이 방송을 켜면 알림 받기', () => setChannelAlert(live, !enabled), 'chzzk-grid-dash-icon-button chzzk-grid-dash-alert-button');
+  const button = createButton('알림', enabled ? '방송 알림 끄기' : '이 채널이 방송을 켜면 알림 받기', () => setChannelAlert(live, !enabled), 'chzzk-grid-dash-icon-button chzzk-grid-dash-alert-button');
   button.classList.toggle('chzzk-grid-dash-alert-on', enabled);
   button.setAttribute('aria-pressed', String(enabled));
   return button;
@@ -599,10 +599,10 @@ function createAlertButton(live) {
 async function setChannelAlert(channel, enabled) {
   const response = await sendMessage({ type: 'SET_CHANNEL_ALERT', channel: toChannel(channel), enabled });
   if (!response.ok) {
-    setMessage(response.error || '알림 설정을 바꿀 수 없습니다', 'error');
+    setMessage(response.error || '알림 설정이 안 바뀌었어요', 'error');
     return false;
   }
-  setMessage(enabled ? `🔔 ${channel.name} 채널이 방송을 켜면 알려 드릴게요` : `${channel.name} 채널 알림을 껐어요`, 'success');
+  setMessage(enabled ? `${channel.name} 알림 켬` : `${channel.name} 알림 끔`, 'success');
   return true;
 }
 
@@ -655,13 +655,13 @@ function renderRecommendation(liveById) {
   const text = createElement('div', 'chzzk-grid-dash-saved-text');
   text.append(
     createElement('strong', 'chzzk-grid-dash-combo-names', channels.map((channel) => channel.name).join(' × ')),
-    createElement('span', 'chzzk-grid-dash-muted', `자주 보는 채널 ${channels.length}명이 지금 방송 중이에요`),
+    createElement('span', 'chzzk-grid-dash-muted', `자주 보는 ${channels.length}명이 켰어요`),
   );
   card.append(
     avatars,
     text,
     createButton('담기', '아래 선택 바로 불러옵니다', () => loadComboToSelection(channels)),
-    createButton('▶', '이 조합으로 바로 멀티뷰를 엽니다', () => openMultiview(channels), 'chzzk-grid-primary'),
+    createButton('보기', '이 조합으로 바로 멀티뷰를 엽니다', () => openMultiview(channels), 'chzzk-grid-primary'),
   );
   $('recommend-list').replaceChildren(card);
 }
@@ -689,10 +689,10 @@ function formatBytes(bytes) {
 
 /** 기록을 JSON 파일로 내려받습니다. */
 async function exportBackupFile() {
-  setBackupMessage('백업 파일을 만드는 중이에요...');
+  setBackupMessage('백업 만드는 중…');
   const response = await sendMessage({ type: 'EXPORT_BACKUP', includeHighlights: $('backup-include-highlights').checked });
   if (!response.ok) {
-    setBackupMessage(response.error || '백업 파일을 만들 수 없습니다', 'error');
+    setBackupMessage(response.error || '백업 파일을 못 만들었어요', 'error');
     return;
   }
   const blob = new Blob([JSON.stringify(response.backup)], { type: 'application/json' });
@@ -702,7 +702,7 @@ async function exportBackupFile() {
   link.download = `치즈그리드_백업_${toDayKey(new Date()).replaceAll('-', '')}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setBackupMessage(`백업 파일을 저장했어요 (${formatBytes(blob.size)}). 다른 컴퓨터의 대시보드에서 불러오면 돼요`, 'success');
+  setBackupMessage(`백업 저장했어요 (${formatBytes(blob.size)})`, 'success');
 }
 
 /** 고른 백업 파일을 읽어 불러옵니다. (합치기 / 바꾸기) */
@@ -723,14 +723,14 @@ async function importBackupFile(event) {
   }
   const mode = document.querySelector('input[name="backup-mode"]:checked')?.value === 'replace' ? 'replace' : 'merge';
   if (mode === 'replace' && !confirm('지금 기록을 백업 파일 내용으로 바꿀까요? 되돌릴 수 없어요')) return;
-  setBackupMessage('불러오는 중이에요...');
+  setBackupMessage('불러오는 중…');
   const response = await sendMessage({ type: 'IMPORT_BACKUP', backup, mode });
   if (!response.ok) {
-    setBackupMessage(response.error || '불러오지 못했습니다', 'error');
+    setBackupMessage(response.error || '못 불러왔어요', 'error');
     return;
   }
   const counts = response.counts || {};
-  setBackupMessage(`불러오기 완료! 히스토리 ${counts.history || 0}개 · 하이라이트 ${counts.highlights || 0}개 · 시청 기록 ${counts.days || 0}일`, 'success');
+  setBackupMessage(`불러왔어요 · 히스토리 ${counts.history || 0}개 · 하이라이트 ${counts.highlights || 0}개 · 시청 기록 ${counts.days || 0}일`, 'success');
 }
 
 /** 백업 창 이벤트를 연결합니다. */
@@ -820,7 +820,7 @@ function createGalleryCard(item, index) {
   const caption = createElement('span', 'chzzk-grid-dash-shot-caption');
   caption.append(
     createElement('strong', '', item.channelName),
-    createElement('span', '', `🔥 ${getReasonText(item)} · ${DATE_TIME_FORMATTER.format(item.at)}`),
+    createElement('span', '', `${getReasonText(item)} · ${DATE_TIME_FORMATTER.format(item.at)}`),
   );
   card.append(caption);
   card.addEventListener('click', () => openLightbox(index));
@@ -846,7 +846,7 @@ function renderLightbox() {
   $('lightbox-image').alt = `${item.channelName} 하이라이트`;
   $('lightbox-info').replaceChildren(
     createElement('strong', '', item.channelName),
-    createElement('span', '', `🔥 ${getReasonText(item)} · ${DATE_TIME_FORMATTER.format(item.at)} · ${state.lightboxIndex + 1} / ${items.length}`),
+    createElement('span', '', `${getReasonText(item)} · ${DATE_TIME_FORMATTER.format(item.at)} · ${state.lightboxIndex + 1} / ${items.length}`),
   );
   $('lightbox-prev').disabled = state.lightboxIndex <= 0;
   $('lightbox-next').disabled = state.lightboxIndex >= items.length - 1;
@@ -960,13 +960,13 @@ function rankTop(totals) {
 function renderReport() {
   const body = $('dash-report-body');
   if (!state.reportEnabled) {
-    body.replaceChildren(createEmptyBlock('시청 기록이 꺼져 있어요', '사이드 패널 → 도구 탭에서 📊 시청 리포트를 켜면 지금부터 기록해요.'));
+    body.replaceChildren(createEmptyBlock('시청 기록이 꺼져 있어요', '사이드 패널 도구 탭에서 켤 수 있어요.'));
     return;
   }
   const days = getHeatmapDays();
   const report = computeLongReport(days);
   if (!report.total) {
-    body.replaceChildren(createEmptyBlock('아직 시청 기록이 없어요', '멀티뷰를 1분 이상 보면 여기에 쌓여요.'));
+    body.replaceChildren(createEmptyBlock('아직 시청 기록이 없어요', '멀티뷰를 1분 넘게 보면 쌓여요.'));
     return;
   }
   const columns = createElement('div', 'chzzk-grid-dash-report-columns');
@@ -992,7 +992,7 @@ function createLongStats(report) {
   [
     ['최근 9주 총 시청', formatMinutes(report.total), `시청한 날 하루 평균 ${formatMinutes(Math.round(report.total / Math.max(1, report.activeDays)))}`],
     ['멀티뷰 본 날', `${report.activeDays}일`, `최근 ${HEATMAP_WEEKS * 7}일 중`],
-    ['최장 연속 시청', `${report.bestStreak}일`, '하루도 안 빠지고 본 기록'],
+    ['최장 연속 시청', `${report.bestStreak}일`, '하루도 안 빠지고'],
     ['가장 많이 보는 요일', `${WEEKDAY_NAMES[peakWeekday]}요일`, formatMinutes(report.weekdays[peakWeekday])],
   ].forEach(([label, value, detail]) => {
     const item = createElement('div', 'chzzk-grid-report-stat');
@@ -1079,8 +1079,8 @@ function createRankItem(item, index, max, isCombo) {
   name.title = item.label;
   head.append(createElement('span', 'chzzk-grid-dash-rank-no', String(index + 1)), name, createElement('span', 'chzzk-grid-dash-rank-value', formatMinutes(item.minutes)));
   head.append(isCombo
-    ? createButton('▶', '이 조합으로 멀티뷰를 다시 엽니다', () => openMultiview(getComboChannels(item.id)), 'chzzk-grid-dash-icon-button')
-    : createButton('↗', '이 채널을 새 탭에서 엽니다', () => sendMessage({ type: 'OPEN_TABS', channelIds: [item.id] }), 'chzzk-grid-dash-icon-button'));
+    ? createButton('보기', '이 조합으로 멀티뷰를 다시 엽니다', () => openMultiview(getComboChannels(item.id)), 'chzzk-grid-dash-icon-button')
+    : createButton('새 탭', '이 채널을 새 탭에서 엽니다', () => sendMessage({ type: 'OPEN_TABS', channelIds: [item.id] }), 'chzzk-grid-dash-icon-button'));
   const track = createElement('div', 'chzzk-grid-dash-rank-track');
   const fill = createElement('div', 'chzzk-grid-dash-rank-fill');
   fill.style.width = `${(item.minutes / max) * 100}%`;
@@ -1136,15 +1136,15 @@ async function searchCategory(event) {
   event.preventDefault();
   const query = $('category-input').value.trim();
   if (!query) return;
-  setMessage(`'${query}' 카테고리를 찾는 중이에요...`);
+  setMessage(`'${query}' 찾는 중…`);
   const response = await sendMessage({ type: 'SEARCH_CATEGORIES', query });
   if (!response.ok) {
-    setMessage(response.error || '카테고리를 검색할 수 없습니다', 'error');
+    setMessage(response.error || '검색이 안 됐어요', 'error');
     return;
   }
   state.categoryResults = Array.isArray(response.categories) ? response.categories : [];
   if (state.categoryResults.length) setMessage('');
-  else setMessage(`'${query}'와 맞는 카테고리가 없어요`, 'error');
+  else setMessage(`'${query}' 카테고리가 없어요`, 'error');
   renderCategoryResults();
 }
 
@@ -1167,7 +1167,7 @@ function createCategoryCard(category, count) {
     poster.referrerPolicy = 'no-referrer';
     card.append(poster);
   } else {
-    card.append(createElement('span', 'chzzk-grid-dash-category-poster', '🎮'));
+    card.append(createElement('span', 'chzzk-grid-dash-category-poster', ''));
   }
   const text = createElement('span', 'chzzk-grid-dash-category-text');
   text.append(createElement('strong', '', category.name), createElement('span', 'chzzk-grid-dash-muted', count ? `지금 방송 ${count}개` : '인기 목록엔 없음'));
@@ -1195,7 +1195,7 @@ function renderCategoryLives() {
   const lives = state.lives.filter((live) => live.categoryId === category.id);
   $('explore-title').textContent = `${category.name} 방송 ${lives.length}개`;
   renderCards($('explore-grid'), lives);
-  showEmpty($('explore-empty'), lives.length ? '' : `지금 인기 상위 ${state.lives.length}개 방송 중에는 '${category.name}' 방송이 없어요`);
+  showEmpty($('explore-empty'), lives.length ? '' : `인기 ${state.lives.length}개 중엔 '${category.name}' 방송이 없어요`);
 }
 
 /* ---------------------------------------------------------

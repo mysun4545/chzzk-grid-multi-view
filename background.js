@@ -116,6 +116,9 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === COMBO_ALARM_NAME) runLiveAlarm().catch((error) => console.warn('[치즈그리드] 방송 확인 실패:', error.message));
 });
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === 'toggle-panel-window') handlePanelShortcut(tab);
+});
 chrome.notifications.onClicked.addListener((notificationId) => {
   const handler = notificationId.startsWith(KEYWORD_NOTIFICATION_PREFIX) ? focusKeywordTab
     : notificationId.startsWith(CHANNEL_NOTIFICATION_PREFIX) ? openChannelFromNotification
@@ -156,6 +159,9 @@ const MESSAGE_HANDLERS = {
   FETCH_LIVE_LIST: (message) => fetchLiveList(message.force),
   SEARCH_CATEGORIES: (message) => searchCategories(message.query),
   OPEN_DASHBOARD: (message) => openDashboard(message.tab),
+  SHOW_FLOAT_PANEL: () => showFloatPanel(),
+  GET_FLOAT_TOKEN: (message, sender) => issueFloatToken(sender),
+  CHECK_FLOAT_TOKEN: (message, sender) => checkFloatToken(message.token, sender),
   SAVE_FAVORITE_COMBO: (message) => saveFavoriteCombo(message.channels, message.title),
   SET_CHANNEL_ALERT: (message) => setChannelAlert(message.channel, message.enabled),
   EXPORT_BACKUP: (message) => exportBackup(message.includeHighlights),
@@ -168,7 +174,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   Promise.resolve()
     .then(() => handler(message, sender))
     .then((result) => sendResponse(result ?? { ok: true }))
-    .catch((error) => sendResponse({ ok: false, error: error.message || '알 수 없는 오류가 발생했습니다' }));
+    .catch((error) => sendResponse({ ok: false, error: error.message || '알 수 없는 오류가 났어요' }));
   return true;
 });
 
@@ -273,7 +279,7 @@ function mergeChannelInfo(oldChannels, newChannels) {
 /** 멀티뷰 조합을 히스토리에 추가하거나, 이미 있으면 시청 일시를 갱신합니다. */
 async function upsertHistory(rawChannels, layout) {
   const channels = sanitizeChannels(rawChannels);
-  if (channels.length < 2) return { ok: false, error: '멀티뷰 기록은 2개 이상의 채널이 필요합니다' };
+  if (channels.length < 2) return { ok: false, error: '두 채널 이상이어야 기록돼요' };
   const history = await getHistory();
   const comboKey = buildComboKey(channels);
   const now = Date.now();
@@ -295,7 +301,7 @@ async function upsertHistory(rawChannels, layout) {
 /** 대시보드에서 고른 조합을 이름과 함께 즐겨찾기로 저장합니다. (같은 조합이 있으면 이름·순서만 바꿈) */
 async function saveFavoriteCombo(rawChannels, rawTitle) {
   const channels = sanitizeChannels(rawChannels);
-  if (channels.length < 2) return { ok: false, error: '즐겨찾기 조합은 2개 이상의 채널이 필요합니다' };
+  if (channels.length < 2) return { ok: false, error: '두 채널 이상이어야 즐겨찾기 돼요' };
   const title = cleanName(rawTitle);
   const history = await getHistory();
   const comboKey = buildComboKey(channels);
@@ -312,13 +318,13 @@ async function saveFavoriteCombo(rawChannels, rawTitle) {
 /** 📸 인증샷 썸네일을 같은 채널 조합의 히스토리 항목에 저장합니다. */
 async function saveHistoryThumbnail(rawIds, dataUrl) {
   const ids = sanitizeIds(rawIds);
-  if (ids.length < 2) return { ok: false, error: '썸네일은 2개 이상 채널 조합에만 저장됩니다' };
+  if (ids.length < 2) return { ok: false, error: '썸네일은 두 채널 이상 조합에만 저장돼요' };
   const validImage = typeof dataUrl === 'string' && dataUrl.startsWith('data:image/jpeg;base64,');
-  if (!validImage || dataUrl.length > MAX_THUMBNAIL_LENGTH) return { ok: false, error: '썸네일 형식이 올바르지 않습니다' };
+  if (!validImage || dataUrl.length > MAX_THUMBNAIL_LENGTH) return { ok: false, error: '썸네일 형식이 이상해요' };
   const history = await getHistory();
   const comboKey = [...ids].sort().join('+');
   const entry = history.find((item) => item.comboKey === comboKey);
-  if (!entry) return { ok: false, error: '히스토리에서 이 조합을 찾을 수 없습니다' };
+  if (!entry) return { ok: false, error: '히스토리에 이 조합이 없어요' };
   Object.assign(entry, { thumbnail: dataUrl, thumbnailAt: Date.now() });
   await saveHistory(history);
   return { ok: true };
@@ -361,9 +367,9 @@ async function showComboNotification(entry, isTest = false) {
   await chrome.notifications.create(`${COMBO_NOTIFICATION_PREFIX}${entry.id}`, {
     type: 'basic',
     iconUrl: 'icons/icon128.png',
-    title: isTest ? '🔔 [미리보기] 합방 조합이 모두 켜졌어요!' : '🔔 합방 조합이 모두 켜졌어요!',
+    title: isTest ? '[미리보기] 합방 조합이 모두 켜졌어요!' : '합방 조합이 모두 켜졌어요!',
     message: entry.channels.map((channel) => channel.name).join(' × '),
-    contextMessage: '클릭하면 멀티뷰로 바로 열립니다',
+    contextMessage: '누르면 멀티뷰로 열려요',
     priority: 2,
   });
 }
@@ -388,7 +394,7 @@ async function openComboFromNotification(notificationId) {
 /** [시연용] 첫 번째 즐겨찾기 조합으로 알림을 미리 띄웁니다. */
 async function sendTestComboNotification() {
   const entry = (await getHistory()).find((item) => item.favorite && item.channels?.length >= 2);
-  if (!entry) return { ok: false, error: '즐겨찾기한 조합이 없습니다. 히스토리 카드의 ☆를 먼저 눌러 주세요' };
+  if (!entry) return { ok: false, error: '즐겨찾기가 없어요. 히스토리에서 ☆부터 눌러 주세요' };
   await showComboNotification(entry, true);
   return { ok: true };
 }
@@ -408,9 +414,9 @@ async function showKeywordNotification(message, sender) {
   await chrome.notifications.create(`${KEYWORD_NOTIFICATION_PREFIX}${sender.tab.id}-${Date.now()}`, {
     type: 'basic',
     iconUrl: 'icons/icon128.png',
-    title: `💬 ${name} 채팅에 '${keyword}'`,
-    message: text || '키워드가 언급되었습니다',
-    contextMessage: '클릭하면 멀티뷰 탭으로 이동합니다',
+    title: `${name} 채팅에 '${keyword}'`,
+    message: text || '채팅에 나왔어요',
+    contextMessage: '누르면 멀티뷰 탭으로 가요',
   });
   return { ok: true };
 }
@@ -496,7 +502,7 @@ function sanitizeHighlight(raw) {
 /** 하이라이트를 맨 앞에 추가하고, 오래된 것부터 최대 개수로 정리합니다. */
 async function saveHighlight(raw) {
   const highlight = sanitizeHighlight(raw);
-  if (!highlight) return { ok: false, error: '하이라이트 형식이 올바르지 않습니다' };
+  if (!highlight) return { ok: false, error: '하이라이트 형식이 이상해요' };
   const data = await chrome.storage.local.get(HIGHLIGHTS_KEY);
   const list = Array.isArray(data[HIGHLIGHTS_KEY]) ? data[HIGHLIGHTS_KEY] : [];
   await chrome.storage.local.set({ [HIGHLIGHTS_KEY]: [highlight, ...list].slice(0, MAX_HIGHLIGHTS) });
@@ -539,8 +545,10 @@ async function updateHistoryProfiles(statuses) {
 /** 히스토리 조합을 현재 치지직 탭(또는 새 탭)에서 복원합니다. */
 async function restoreMultiview(rawChannels) {
   const channels = sanitizeChannels(rawChannels);
-  if (!channels.length) return { ok: false, error: '복원할 채널이 없습니다' };
-  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!channels.length) return { ok: false, error: '열 채널이 없어요' };
+  // 패널을 따로 띄운 창에서 눌러도 일반 크롬 창의 탭을 기준으로 합니다
+  const windowId = await getNormalWindowId();
+  const [tab] = await chrome.tabs.query(windowId == null ? { active: true, lastFocusedWindow: true } : { active: true, windowId });
   const isChzzkTab = Boolean(tab?.id && tab.url?.startsWith(`${CHZZK_ORIGIN}/`));
   // 방송(/live/) 페이지에서만 그 자리에 바로 복원합니다. 홈·카테고리 등은 플레이어가 없어 첫 채널 방송으로 이동 후 복원
   const isLivePage = isChzzkTab && tab.url.startsWith(CHZZK_LIVE_URL);
@@ -567,7 +575,7 @@ async function openRestoreTab(channels, tabId) {
     await chrome.tabs.update(tabId, { url });
     return { ok: true, openedNewTab: false };
   }
-  const tab = await chrome.tabs.create({ url });
+  const tab = await createNormalTab({ url });
   await chrome.storage.session.set({ [`pending_${tab.id}`]: pending });
   return { ok: true, openedNewTab: true };
 }
@@ -584,11 +592,29 @@ async function takePendingRestore(sender) {
   return { channels: isFresh ? pending.channels : [] };
 }
 
+/** 마지막으로 쓴 일반 크롬 창의 ID를 찾습니다. (패널을 띄운 작은 창에는 탭을 열 수 없음) */
+async function getNormalWindowId() {
+  try {
+    const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+    return browserWindow?.id;
+  } catch (error) {
+    return undefined;
+  }
+}
+
+/** 일반 크롬 창에 새 탭을 엽니다. (앞으로 보낼 탭이면 그 창도 앞으로) */
+async function createNormalTab(properties) {
+  const windowId = await getNormalWindowId();
+  if (windowId == null) return chrome.tabs.create(properties);
+  if (properties.active !== false) await chrome.windows.update(windowId, { focused: true });
+  return chrome.tabs.create({ ...properties, windowId });
+}
+
 /** 채널들을 새 탭으로 엽니다. (프레임 삽입이 막혔을 때의 대체 동작) */
 async function openChannelTabs(rawIds) {
   const ids = sanitizeIds(rawIds).slice(0, MAX_GRID_CHANNELS);
   for (const [index, id] of ids.entries()) {
-    await chrome.tabs.create({ url: CHZZK_LIVE_URL + id, active: index === 0 });
+    await createNormalTab({ url: CHZZK_LIVE_URL + id, active: index === 0 });
   }
   return { ok: true };
 }
@@ -631,7 +657,7 @@ async function fetchLiveStatus(rawIds, force = false) {
   const ids = sanitizeIds(rawIds);
   const settings = await getSettings();
   if (!hasOpenApiKeys(settings) && !settings.useWebEndpoint) {
-    return { ok: false, code: 'NO_SOURCE', error: '설정에서 치지직 Open API 키를 입력하면 방송 상태를 불러올 수 있습니다' };
+    return { ok: false, code: 'NO_SOURCE', error: '치지직 Open API 키가 있어야 방송 상태가 보여요' };
   }
   const cached = force ? {} : await readLiveCache(ids);
   const missing = ids.filter((id) => !cached[id]);
@@ -748,7 +774,7 @@ async function applyWebStatuses(ids, statuses, warnings) {
   const results = await Promise.allSettled(ids.map((id) => fetchWebLiveStatus(id)));
   results.forEach((result, index) => {
     if (result.status === 'fulfilled') assignDefined(statuses[ids[index]], result.value);
-    else warnings.push(result.reason?.message || '공개 엔드포인트 조회에 실패했습니다');
+    else warnings.push(result.reason?.message || '공개 엔드포인트 조회 실패');
   });
 }
 
@@ -792,7 +818,7 @@ async function writeLiveCache(statuses) {
 async function fetchLiveList(force = false) {
   const settings = await getSettings();
   if (!hasOpenApiKeys(settings)) {
-    return { ok: false, code: 'NO_KEY', error: '치지직 Open API 키가 없어 라이브 목록을 불러올 수 없습니다' };
+    return { ok: false, code: 'NO_KEY', error: '치지직 Open API 키가 없어서 라이브 목록을 못 불러와요' };
   }
   if (!force) {
     const data = await chrome.storage.session.get(LIVE_LIST_CACHE_KEY);
@@ -850,10 +876,10 @@ function toHttpsUrl(value) {
 /** GET /open/v1/categories/search : 카테고리(게임 등)를 이름으로 검색합니다. */
 async function searchCategories(rawQuery) {
   const query = typeof rawQuery === 'string' ? rawQuery.trim().slice(0, 30) : '';
-  if (!query) return { ok: false, error: '검색어를 입력해 주세요' };
+  if (!query) return { ok: false, error: '검색어를 넣어 주세요' };
   const settings = await getSettings();
   if (!hasOpenApiKeys(settings)) {
-    return { ok: false, code: 'NO_KEY', error: '치지직 Open API 키가 없어 카테고리를 검색할 수 없습니다' };
+    return { ok: false, code: 'NO_KEY', error: '치지직 Open API 키가 없어서 검색이 안 돼요' };
   }
   const content = await openApiFetch(`/open/v1/categories/search?query=${encodeURIComponent(query)}&size=${CATEGORY_SEARCH_SIZE}`, settings);
   const categories = (content.data || [])
@@ -878,9 +904,95 @@ async function openDashboard(rawTab) {
     await chrome.tabs.update(existing.id, { url, active: true });
     await chrome.windows.update(existing.windowId, { focused: true });
   } else {
-    await chrome.tabs.create({ url });
+    await createNormalTab({ url });
   }
   return { ok: true };
+}
+
+/* ---------------------------------------------------------
+ * 🪟 화면 위 미니 패널 (띄우는 일은 float-panel.js가, 여기서는 탭에 요청 · 다른 사이트엔 넣어 주기)
+ * --------------------------------------------------------- */
+
+const FLOAT_TOKENS_KEY = 'floatPanelTokens';
+const MAX_FLOAT_TOKENS = 50;
+// 크롬이 확장 프로그램을 끼워 넣지 못하게 막아 둔 주소 (이곳에선 사이드 패널을 대신 엶)
+const BLOCKED_PAGE_PATTERN = /^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)/;
+
+/** 치지직 탭인지 확인합니다. */
+function isChzzkTab(tab) {
+  return Boolean(tab?.id && tab.url?.startsWith(`${CHZZK_ORIGIN}/`));
+}
+
+/** 미니 패널을 끼워 넣을 수 있는 일반 웹페이지인지 확인합니다. (chrome:// · 웹 스토어 등은 불가) */
+function isInjectableTab(tab) {
+  return Boolean(tab?.id && /^https?:\/\//.test(tab.url || '') && !BLOCKED_PAGE_PATTERN.test(tab.url));
+}
+
+/**
+ * 미니 패널 확인표를 새로 만들어 줍니다. (float-panel.js가 패널을 띄울 때 요청)
+ * 안쪽 화면(sidepanel.html)은 이 확인표가 있어야 내용을 보여 줘서, 다른 사이트가 몰래 넣은 패널은 비어 보입니다.
+ */
+async function issueFloatToken(sender) {
+  if (!sender?.tab) return { ok: false };
+  const token = crypto.randomUUID();
+  const data = await chrome.storage.session.get(FLOAT_TOKENS_KEY);
+  const tokens = Array.isArray(data[FLOAT_TOKENS_KEY]) ? data[FLOAT_TOKENS_KEY] : [];
+  await chrome.storage.session.set({ [FLOAT_TOKENS_KEY]: [...tokens, token].slice(-MAX_FLOAT_TOKENS) });
+  return { ok: true, token };
+}
+
+/** 미니 패널 안쪽 화면이 보낸 확인표가 진짜인지 확인합니다. */
+async function checkFloatToken(token, sender) {
+  if (typeof token !== 'string' || !sender?.url?.startsWith(chrome.runtime.getURL(''))) return { ok: false };
+  const data = await chrome.storage.session.get(FLOAT_TOKENS_KEY);
+  const tokens = Array.isArray(data[FLOAT_TOKENS_KEY]) ? data[FLOAT_TOKENS_KEY] : [];
+  return { ok: tokens.includes(token) };
+}
+
+/** 치지직이 아닌 탭에 미니 패널(float-panel.js + styles.css)을 넣고 켜고 끕니다. (Alt+Q로 받은 그 탭 권한 사용) */
+async function injectFloatPanel(tab) {
+  const target = { tabId: tab.id };
+  const [check] = await chrome.scripting.executeScript({ target, func: () => Boolean(globalThis.chzzkGridFloat) });
+  if (!check?.result) {
+    await chrome.scripting.insertCSS({ target, files: ['styles.css'] });
+    await chrome.scripting.executeScript({ target, files: ['float-panel.js'] });
+  }
+  return sendFloatPanelMessage(tab, 'TOGGLE_FLOAT_PANEL');
+}
+
+/** 탭에 미니 패널 요청을 보냅니다. (패널 코드가 없거나 페이지가 준비 전이면 false) */
+async function sendFloatPanelMessage(tab, type) {
+  if (!tab?.id) return false;
+  try {
+    const response = await chrome.tabs.sendMessage(tab.id, { type }, { frameId: 0 });
+    return Boolean(response?.ok);
+  } catch (error) {
+    return false;
+  }
+}
+
+/** 사이드 패널의 '띄우기' 버튼: 지금 보는 치지직 탭 위에 미니 패널을 띄웁니다. */
+async function showFloatPanel() {
+  const windowId = await getNormalWindowId();
+  const [tab] = await chrome.tabs.query(windowId == null ? { active: true, lastFocusedWindow: true } : { active: true, windowId });
+  if (await sendFloatPanelMessage(tab, 'SHOW_FLOAT_PANEL')) return { ok: true };
+  return { ok: false, error: isChzzkTab(tab) ? '치지직 탭을 새로고침한 뒤 다시 눌러 주세요' : '이 페이지에서는 Alt+Q를 눌러 띄워 주세요' };
+}
+
+/**
+ * 단축키(기본 Alt+Q): 지금 보는 탭 위에 미니 패널을 켜고 끕니다.
+ * - 치지직: 이미 들어가 있는 패널 코드에 요청 / 다른 웹페이지: 그 탭에만 넣어서 띄움
+ * - chrome:// · 웹 스토어처럼 넣을 수 없는 곳: 사이드 패널을 엶 (키를 누른 그 순간에만 허락돼서 기다리지 않고 바로 부름)
+ */
+function handlePanelShortcut(tab) {
+  if (!isInjectableTab(tab)) {
+    if (tab?.windowId != null) chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+    return;
+  }
+  const action = isChzzkTab(tab) ? sendFloatPanelMessage(tab, 'TOGGLE_FLOAT_PANEL') : injectFloatPanel(tab);
+  action.then((ok) => {
+    if (!ok) console.warn('[치즈그리드] 미니 패널을 띄우지 못했어요 (탭을 새로고침한 뒤 다시 눌러 주세요)');
+  }).catch((error) => console.warn('[치즈그리드] 미니 패널을 넣지 못했어요:', error.message));
 }
 
 /* ---------------------------------------------------------
@@ -899,7 +1011,7 @@ const TAG_RULES = [
 async function generateTags(entryId) {
   const history = await getHistory();
   const entry = history.find((item) => item.id === entryId);
-  if (!entry) return { ok: false, error: '해당 기록을 찾을 수 없습니다' };
+  if (!entry) return { ok: false, error: '그 기록이 없어요' };
   const live = await fetchLiveStatus(entry.channels.map((channel) => channel.id));
   const statuses = live.ok ? live.statuses : {};
   const settings = await getSettings();
@@ -911,7 +1023,7 @@ async function generateTags(entryId) {
 /** Gemini 키가 있으면 AI 태그를, 없거나 실패하면 규칙 기반 태그를 만듭니다. */
 async function buildTags(entry, statuses, settings) {
   if (!settings.geminiApiKey) {
-    return { tags: ruleBasedTags(entry, statuses), source: 'rule', warning: 'Gemini API 키가 없어 규칙 기반 태그를 생성했습니다' };
+    return { tags: ruleBasedTags(entry, statuses), source: 'rule', warning: 'Gemini 키가 없어서 기본 규칙으로 태그를 달았어요' };
   }
   try {
     const tags = await requestGeminiTags(buildTagPrompt(entry, statuses), settings);
@@ -1009,7 +1121,7 @@ function parseTags(text) {
   }
   const list = Array.isArray(parsed) ? parsed : (parsed?.tags || []);
   const tags = normalizeTags(list);
-  if (!tags.length) throw new Error('AI 응답에서 태그를 찾지 못했습니다');
+  if (!tags.length) throw new Error('AI 답에서 태그를 못 찾았어요');
   return tags;
 }
 
@@ -1052,10 +1164,10 @@ async function testConnections() {
 
 /** 치지직 Open API 키를 점검합니다. */
 async function testChzzk(settings) {
-  if (!hasOpenApiKeys(settings)) return '치지직 Open API: 키가 입력되지 않았습니다';
+  if (!hasOpenApiKeys(settings)) return '치지직 Open API: 키가 없어요';
   try {
     await openApiFetch('/open/v1/lives?size=1', settings);
-    return '치지직 Open API: 연결 성공 ✅';
+    return '치지직 Open API: 연결 성공';
   } catch (error) {
     return `치지직 Open API: ${error.message}`;
   }
@@ -1063,10 +1175,10 @@ async function testChzzk(settings) {
 
 /** Gemini API 키를 점검합니다. */
 async function testGemini(settings) {
-  if (!settings.geminiApiKey) return 'Gemini API: 키가 없어 규칙 기반 태그를 사용합니다';
+  if (!settings.geminiApiKey) return 'Gemini API: 키가 없어서 기본 규칙으로 태그를 달아요';
   try {
     const model = await findAvailableGeminiModel(settings.geminiApiKey);
-    return model ? `Gemini API: 연결 성공 ✅ (사용 가능 모델 예: ${model})` : 'Gemini API: 사용 가능한 모델이 없습니다';
+    return model ? `Gemini API: 연결 성공 (사용 가능 모델 예: ${model})` : 'Gemini API: 쓸 수 있는 모델이 없어요';
   } catch (error) {
     return `Gemini API: ${error.message}`;
   }
@@ -1086,12 +1198,12 @@ async function getChannelAlerts() {
 /** 채널 방송 알림을 켜거나 끕니다. */
 async function setChannelAlert(rawChannel, enabled) {
   const [channel] = sanitizeChannels([rawChannel]);
-  if (!channel) return { ok: false, error: '채널 정보가 올바르지 않습니다' };
+  if (!channel) return { ok: false, error: '채널 정보가 이상해요' };
   const alerts = await getChannelAlerts();
   if (!enabled) {
     delete alerts[channel.id];
   } else if (!alerts[channel.id] && Object.keys(alerts).length >= MAX_CHANNEL_ALERTS) {
-    return { ok: false, error: `방송 알림은 최대 ${MAX_CHANNEL_ALERTS}개 채널까지 받을 수 있습니다` };
+    return { ok: false, error: `방송 알림은 최대 ${MAX_CHANNEL_ALERTS}개 채널까지예요` };
   } else {
     alerts[channel.id] = { name: channel.name, image: channel.image, addedAt: alerts[channel.id]?.addedAt || Date.now() };
   }
@@ -1121,9 +1233,9 @@ async function showChannelNotification(channelId, alert, status) {
   await chrome.notifications.create(`${CHANNEL_NOTIFICATION_PREFIX}${channelId}`, {
     type: 'basic',
     iconUrl: 'icons/icon128.png',
-    title: `🔴 ${name} 방송 중이에요!`,
+    title: `${name} 방송 켰어요`,
     message: [status.title, status.category].filter(Boolean).join(' · ') || '지금 방송을 켰어요',
-    contextMessage: '클릭하면 방송을 엽니다',
+    contextMessage: '누르면 방송이 열려요',
     priority: 2,
   });
 }
@@ -1153,12 +1265,12 @@ async function exportBackup(includeHighlights = true) {
 /** 백업 파일을 검증해 지금 기록에 합치거나(merge) 바꿉니다(replace). */
 async function importBackup(backup, mode) {
   if (backup?.app !== BACKUP_APP_ID || !backup.data || typeof backup.data !== 'object') {
-    return { ok: false, error: '치즈그리드 백업 파일이 아닙니다' };
+    return { ok: false, error: '치즈그리드 백업 파일이 아니에요' };
   }
-  if (Number(backup.version) > BACKUP_VERSION) return { ok: false, error: '더 새로운 버전에서 만든 백업이라 불러올 수 없습니다' };
+  if (Number(backup.version) > BACKUP_VERSION) return { ok: false, error: '더 새 버전에서 만든 백업이라 못 불러와요' };
   const incoming = sanitizeBackupData(backup.data);
   const keys = Object.keys(incoming);
-  if (!keys.length) return { ok: false, error: '백업 파일에 불러올 기록이 없습니다' };
+  if (!keys.length) return { ok: false, error: '백업 파일에 기록이 없어요' };
   const current = mode === 'replace' ? {} : await chrome.storage.local.get(keys);
   const merged = mergeBackupData(current, incoming);
   await chrome.storage.local.set(merged);

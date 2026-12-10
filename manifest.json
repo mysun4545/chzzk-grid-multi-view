@@ -16,7 +16,9 @@
     "contextMenus",
     "declarativeNetRequest",
     "alarms",
-    "notifications"
+    "notifications",
+    "activeTab",
+    "scripting"
   ],
   "host_permissions": [
     "https://chzzk.naver.com/*",
@@ -30,7 +32,7 @@
   "content_scripts": [
     {
       "matches": ["https://chzzk.naver.com/*"],
-      "js": ["content.js"],
+      "js": ["float-panel.js", "content.js"],
       "css": ["styles.css"],
       "all_frames": true,
       "run_at": "document_idle"
@@ -46,6 +48,20 @@
       "32": "icons/icon32.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["sidepanel.html", "icons/icon32.png"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "commands": {
+    "toggle-panel-window": {
+      "suggested_key": {
+        "default": "Alt+Q"
+      },
+      "description": "미니 패널 띄우기 / 닫기"
     }
   },
   "declarative_net_request": {

@@ -37,7 +37,7 @@ const CHAT_MODE_LABELS = { side: '채팅: 오른쪽', cell: '채팅: 화면별',
 
 // 소리 모드: solo = 한 화면만, mix = 메인은 원래 볼륨 + 나머지는 작게
 const AUDIO_MODES = ['solo', 'mix'];
-const AUDIO_MODE_LABELS = { solo: '🔈 소리: 하나만', mix: '🎧 소리: 섞어 듣기' };
+const AUDIO_MODE_LABELS = { solo: '소리: 하나만', mix: '소리: 섞어 듣기' };
 const AUDIO_MODE_STORAGE_KEY = 'audioMode';
 const DUCK_VOLUME_RATIO = 0.2;
 
@@ -68,13 +68,13 @@ const SHARE_HASH_PATTERN = /chzzk-grid=([^&]+)(?:&n=([^&]*))?/;
 const CELL_FORWARD_KEY_PATTERN = /^(Digit[1-6]|Numpad[1-6]|KeyF|KeyM|KeyC|KeyS|Slash)$/;
 const SHORTCUT_HELP = [
   ['1 ~ 6', '그 화면 소리 듣기 (포커스 중이면 크게 보기도 이동)'],
-  ['F', '🎯 포커스 모드 켜기 / 끄기'],
+  ['F', '포커스 모드 켜기 / 끄기'],
   ['M', '소리: 하나만 ↔ 섞어 듣기'],
   ['C', '채팅: 오른쪽 → 화면별 → 끔'],
-  ['S', '📸 인증샷'],
+  ['S', '인증샷'],
   ['Esc', '도움말 닫기 · 크게 보기 해제 · 포커스 해제'],
   ['?', '이 도움말 열기 / 닫기'],
-  ['Alt + Shift + 1~6', '🔥 채팅 폭발 효과 시연'],
+  ['Alt + Shift + 1~6', '채팅 폭발 효과 시연'],
 ];
 
 // 🗣️ 키워드 알림 / 📊 시청 리포트 설정
@@ -109,11 +109,11 @@ const HYPE_AUTO_AUDIO_STORAGE_KEY = 'hypeAutoAudio'; // 예전 설정(켬/끔) �
 const HYPE_MODE_STORAGE_KEY = 'hypeMode';
 const THERMO_VISIBLE_STORAGE_KEY = 'thermoVisible';
 const HYPE_MODES = ['on', 'auto', 'off'];
-const HYPE_MODE_LABELS = { on: '🔥 폭발 효과: 켬', auto: '🔥 폭발 효과 + 자동 소리', off: '🔥 폭발 효과: 끔' };
+const HYPE_MODE_LABELS = { on: '폭발 효과: 켬', auto: '폭발 효과 + 자동 소리', off: '폭발 효과: 끔' };
 const HYPE_MODE_TOASTS = {
-  on: '채팅이 폭발하면 그 화면을 빛나게 합니다',
-  auto: '채팅이 폭발하면 빛나고, 소리도 그 화면으로 자동으로 옮깁니다',
-  off: '채팅 폭발 효과를 껐습니다 (온도계는 계속 보여요)',
+  on: '폭발 효과 켬',
+  auto: '폭발 효과 켬 · 터진 화면으로 소리도 옮겨요',
+  off: '폭발 효과 끔 (온도계는 그대로)',
 };
 
 /* ---------------------------------------------------------
@@ -608,8 +608,8 @@ function showDropZone() {
   const zone = gridState.dropZone;
   const count = getNextChannelCount();
   zone.firstChild.textContent = count > MAX_GRID_CHANNELS
-    ? `멀티뷰는 최대 ${MAX_GRID_CHANNELS}개 채널까지 가능합니다`
-    : `여기에 놓으면 ${Math.max(count, 2)}분할 멀티뷰로 전환됩니다`;
+    ? `멀티뷰는 최대 ${MAX_GRID_CHANNELS}개까지만 돼요`
+    : `여기에 놓으면 ${Math.max(count, 2)}분할로 바뀌어요`;
   placeElementOverPlayer(zone, gridState.expanded);
   zone.classList.add('chzzk-grid-dropzone-visible');
 }
@@ -634,7 +634,7 @@ function handleDrop(event) {
   hideDropZone();
   const channel = readDropData(event.dataTransfer);
   if (!channel) {
-    showToast('치지직 채널 링크만 멀티뷰에 추가할 수 있습니다');
+    showToast('치지직 채널만 넣을 수 있어요');
     return;
   }
   addChannelToGrid(channel);
@@ -759,18 +759,18 @@ function addChannelToGrid(channel) {
   if (!gridState.overlay) {
     const current = getCurrentChannel();
     if (current?.id === channel.id) {
-      showToast('이미 시청 중인 채널입니다. 다른 채널을 끌어다 놓아 주세요');
+      showToast('지금 보고 있는 채널이에요');
       return;
     }
     openGrid(current ? [current, channel] : [channel]);
     return;
   }
   if (gridState.channels.some((item) => item.id === channel.id)) {
-    showToast('이미 멀티뷰에 있는 채널입니다');
+    showToast('이미 들어가 있는 채널이에요');
     return;
   }
   if (gridState.channels.length >= MAX_GRID_CHANNELS) {
-    showToast(`멀티뷰는 최대 ${MAX_GRID_CHANNELS}개 채널까지 지원합니다`);
+    showToast(`${MAX_GRID_CHANNELS}개까지만 볼 수 있어요`);
     return;
   }
   gridState.channels.push(channel);
@@ -844,7 +844,7 @@ function createToolbar() {
   hype.classList.add('chzzk-grid-hype-button');
   const audio = createButton(AUDIO_MODE_LABELS[gridState.audioMode], '소리 모드 전환: 한 화면만 ↔ 메인 + 나머지 작게', cycleAudioMode);
   audio.classList.add('chzzk-grid-audio-mode-button');
-  const capture = createButton('📸 인증샷', '지금 멀티뷰 화면을 한 장의 이미지로 저장합니다 (S)', captureMultiview);
+  const capture = createButton('인증샷', '지금 멀티뷰 화면을 한 장의 이미지로 저장합니다 (S)', captureMultiview);
   const close = createButton('닫기', '멀티뷰를 닫고 원래 방송으로 돌아갑니다', closeGrid);
   toolbar.append(title, capture, audio, hype, chat, expand, createMoreMenu(), close);
   return toolbar;
@@ -937,13 +937,13 @@ function createCellBar(channel) {
   const bar = document.createElement('div');
   bar.className = 'chzzk-grid-cell-bar';
   const name = createCellName(channel);
-  const audio = createButton('🔇', '이 화면의 소리만 듣기', () => setAudioChannel(channel.id));
+  const audio = createButton('소리', '이 화면의 소리만 듣기', () => setAudioChannel(channel.id));
   audio.classList.add('chzzk-grid-audio-button');
-  const focus = createButton('🎯', '이 화면 크게 보기 (다시 누르면 원래대로)', () => toggleFocus(channel.id));
+  const focus = createButton('크게', '이 화면 크게 보기 (다시 누르면 원래대로)', () => toggleFocus(channel.id));
   focus.classList.add('chzzk-grid-focus-button');
-  const chat = createButton('💬', '이 채널의 채팅 보기', () => handleCellChatButton(channel.id));
+  const chat = createButton('채팅', '이 채널의 채팅 보기', () => handleCellChatButton(channel.id));
   chat.classList.add('chzzk-grid-chat-button');
-  const open = createButton('↗', '새 탭에서 열기', () => openChannelTab(channel.id));
+  const open = createButton('새 탭', '새 탭에서 열기', () => openChannelTab(channel.id));
   const remove = createButton('✕', '멀티뷰에서 제거', () => removeChannel(channel.id));
   bar.append(name, audio, focus, chat, open, remove);
   return bar;
@@ -997,12 +997,12 @@ function applyCellLiveInfo(channelId, status) {
   name.title = `${fullText ? `${fullText}\n` : ''}끌어서 다른 화면에 놓으면 자리가 바뀝니다`;
 }
 
-/** 방송 정보를 '제목 | 카테고리 · 👤 시청자' 한 줄로 만듭니다. */
+/** 방송 정보를 '제목 | 카테고리 · 시청자 N' 한 줄로 만듭니다. */
 function formatCellLiveInfo(status) {
   if (status.status === 'CLOSE') return '방송 종료';
   if (status.status !== 'OPEN') return '';
   const title = String(status.title || '').replace(/s+/g, ' ').trim();
-  const extra = [cleanText(status.category), status.viewers ? `👤 ${Number(status.viewers).toLocaleString('ko-KR')}` : '']
+  const extra = [cleanText(status.category), status.viewers ? `시청자 ${Number(status.viewers).toLocaleString('ko-KR')}` : '']
     .filter(Boolean).join(' · ');
   return [title, extra].filter(Boolean).join(' | ');
 }
@@ -1130,7 +1130,7 @@ function cycleChatMode() {
   saveChatPreference({ [CHAT_MODE_STORAGE_KEY]: gridState.chatMode });
 }
 
-/** 셀의 💬 버튼: 오른쪽 모드면 해당 채널 채팅을 선택하고, 화면별 모드면 그 셀의 채팅만 켜고 끕니다. */
+/** 셀의 '채팅' 버튼: 오른쪽 모드면 해당 채널 채팅을 선택하고, 화면별 모드면 그 셀의 채팅만 켜고 끕니다. */
 function handleCellChatButton(channelId) {
   const cell = gridState.cells.get(channelId);
   if (!cell) return;
@@ -1230,8 +1230,8 @@ function cycleAudioMode() {
   applyAudioMode();
   saveChatPreference({ [AUDIO_MODE_STORAGE_KEY]: gridState.audioMode });
   showToast(gridState.audioMode === 'mix'
-    ? '🔊 화면은 원래 볼륨, 나머지 화면은 작게 들립니다'
-    : '🔊 화면의 소리만 들립니다');
+    ? '섞어 듣기 · 나머지 화면은 작게'
+    : '한 화면 소리만');
 }
 
 /** 현재 소리 모드를 툴바 버튼·셀 소리 상태에 반영합니다. */
@@ -1290,13 +1290,13 @@ function updateChannelName(channelId, name) {
   scheduleHistorySave();
 }
 
-/** 소리 버튼 아이콘을 현재 상태에 맞게 갱신합니다. */
+/** 소리 버튼 글자를 현재 상태에 맞게 갱신합니다. */
 function updateAudioButtons() {
   gridState.cells.forEach((cell, channelId) => {
     const button = cell.querySelector('.chzzk-grid-audio-button');
     if (!button) return;
     const role = getAudioRole(channelId);
-    button.textContent = { main: '🔊', ducked: '🔉', muted: '🔇' }[role];
+    button.textContent = { main: '듣는 중', ducked: '작게', muted: '소리' }[role];
     button.title = role === 'main' ? '다시 누르면 모든 화면 음소거' : '이 화면을 메인 소리로 듣기';
     button.classList.toggle('chzzk-grid-button-active', role === 'main');
   });
@@ -1359,7 +1359,7 @@ function triggerHype(channelId, reason, force = false) {
   if (!force && now - (hypeState.lastAt.get(channelId) || 0) < HYPE_COOLDOWN_MS) return;
   hypeState.lastAt.set(channelId, now);
   const badge = cell.querySelector('.chzzk-grid-hype-badge');
-  if (badge) badge.textContent = reason === 'reaction' ? '🔥 반응 폭발' : '🔥 채팅 폭발';
+  if (badge) badge.textContent = reason === 'reaction' ? '반응 폭발' : '채팅 폭발';
   cell.classList.add('chzzk-grid-cell-hype');
   clearTimeout(hypeState.timers.get(channelId));
   hypeState.timers.set(channelId, setTimeout(() => cell.classList.remove('chzzk-grid-cell-hype'), HYPE_DURATION_MS));
@@ -1367,7 +1367,7 @@ function triggerHype(channelId, reason, force = false) {
   if (hypeState.mode === 'auto' && gridState.audioChannelId !== channelId) {
     setAudioChannel(channelId);
     const name = gridState.channels.find((channel) => channel.id === channelId)?.name || '채널';
-    showToast(`🔥 ${name} 채팅이 폭발했어요! 소리를 이 화면으로 옮겼습니다`);
+    showToast(`${name} 채팅 터짐 · 소리 옮김`);
   }
 }
 
@@ -1417,7 +1417,7 @@ function toggleThermometer() {
   hypeState.thermoVisible = !hypeState.thermoVisible;
   applyThermoVisibility();
   saveChatPreference({ [THERMO_VISIBLE_STORAGE_KEY]: hypeState.thermoVisible });
-  showToast(hypeState.thermoVisible ? '📈 채팅 온도계를 다시 보여줍니다' : '📈 채팅 온도계를 숨겼습니다');
+  showToast(hypeState.thermoVisible ? '온도계 켬' : '온도계 끔');
 }
 
 /** 온도계 표시 여부를 화면(CSS 클래스)과 메뉴 글자에 반영합니다. */
@@ -1426,7 +1426,7 @@ function applyThermoVisibility() {
   if (!overlay) return;
   overlay.classList.toggle('chzzk-grid-thermo-hidden', !hypeState.thermoVisible);
   const menuItem = overlay.querySelector('.chzzk-grid-thermo-toggle');
-  if (menuItem) menuItem.textContent = hypeState.thermoVisible ? '📈 온도계 숨기기' : '📈 온도계 보이기';
+  if (menuItem) menuItem.textContent = hypeState.thermoVisible ? '온도계 숨기기' : '온도계 보이기';
 }
 
 /** [시연용] Alt+Shift+숫자(1~6)로 해당 순서의 화면에 채팅 폭발 효과를 바로 보여줍니다. */
@@ -1475,7 +1475,7 @@ function drawThermometer(channelId, series) {
   const average = series.reduce((sum, value) => sum + value, 0) / series.length;
   const hot = thermo.closest('.chzzk-grid-cell-hype') ? 'fire' : (series.at(-1) > Math.max(2, average * THERMO_HOT_RATIO) ? 'warm' : 'calm');
   thermo.dataset.level = hot;
-  thermo.querySelector('.chzzk-grid-thermo-label').textContent = `💬 ${perMinute.toLocaleString('ko-KR')}/분`;
+  thermo.querySelector('.chzzk-grid-thermo-label').textContent = `채팅 ${perMinute.toLocaleString('ko-KR')}/분`;
   drawThermoLine(canvas, series, { fire: '#ff5c5c', warm: '#ffc857', calm: '#00ffa3' }[hot]);
 }
 
@@ -1530,14 +1530,14 @@ async function saveHighlight(channelId, reason) {
   const highlight = { channelId, channelName: channel.name, reason, dataUrl, at: Date.now() };
   const response = await sendToBackground({ type: 'SAVE_HIGHLIGHT', highlight });
   const badge = cell.querySelector('.chzzk-grid-hype-badge');
-  if (response?.ok && badge && cell.classList.contains('chzzk-grid-cell-hype')) badge.textContent += ' · 🎬 저장';
+  if (response?.ok && badge && cell.classList.contains('chzzk-grid-cell-hype')) badge.textContent += ' · 저장됨';
 }
 
 /* ---------------------------------------------------------
  * 🎯 포커스 모드: 한 화면은 크게, 나머지는 옆(또는 아래)에 작게
  * --------------------------------------------------------- */
 
-/** 셀의 🎯 버튼: 그 화면을 크게 보거나 원래 분할로 돌아갑니다. 크게 본 화면으로 소리도 옮깁니다. */
+/** 셀의 '크게' 버튼: 그 화면을 크게 보거나 원래 분할로 돌아갑니다. 크게 본 화면으로 소리도 옮깁니다. */
 function toggleFocus(channelId) {
   if (gridState.channels.length < 2) return;
   gridState.focusId = gridState.focusId === channelId ? null : channelId;
@@ -1545,7 +1545,7 @@ function toggleFocus(channelId) {
   applyFocus();
 }
 
-/** 포커스 상태를 그리드 배치(CSS)와 🎯 버튼 강조에 반영합니다. */
+/** 포커스 상태를 그리드 배치(CSS)와 '크게' 버튼 강조에 반영합니다. */
 function applyFocus() {
   const body = gridState.body;
   if (!body) return;
@@ -1740,7 +1740,7 @@ function handleKeywordHit(data) {
   keywordState.lastAt.set(key, now);
   const name = gridState.channels.find((channel) => channel.id === channelId)?.name || '채널';
   const text = typeof data.text === 'string' ? data.text.slice(0, 80) : '';
-  showToast(`💬 ${name} 채팅에 '${keyword}' · ${text}`);
+  showToast(`${name} 채팅에 '${keyword}' · ${text}`);
   cell.classList.add('chzzk-grid-cell-keyword');
   clearTimeout(keywordState.timers.get(channelId));
   keywordState.timers.set(channelId, setTimeout(() => cell.classList.remove('chzzk-grid-cell-keyword'), KEYWORD_HIGHLIGHT_MS));
@@ -1855,7 +1855,7 @@ function selectChannelByIndex(index) {
     gridState.focusId = channel.id;
     applyFocus();
   }
-  showToast(`🔊 ${index + 1}번 화면 · ${channel.name}`);
+  showToast(`${index + 1}번 화면 · ${channel.name}`);
 }
 
 /** Esc: 도움말 → 크게 보기 → 포커스 순서로 하나씩 닫습니다. */
@@ -1878,7 +1878,7 @@ function toggleShortcutHelp() {
   const help = document.createElement('div');
   help.className = 'chzzk-grid-shortcut-help';
   const title = document.createElement('strong');
-  title.textContent = '⌨️ 치즈그리드 단축키';
+  title.textContent = '치즈그리드 단축키';
   const list = document.createElement('dl');
   SHORTCUT_HELP.forEach(([key, description]) => {
     const term = document.createElement('dt');
@@ -1910,8 +1910,8 @@ async function copyShareLink() {
   if (!gridState.channels.length) return;
   const copied = await copyText(buildShareLink(gridState.channels));
   showToast(copied
-    ? '🔗 공유 링크를 복사했어요! 받는 사람도 치즈그리드가 있으면 같은 멀티뷰로 열려요'
-    : '링크를 복사할 수 없습니다');
+    ? '공유 링크 복사됨 (받는 쪽도 치즈그리드가 있어야 열려요)'
+    : '복사가 안 됐어요');
 }
 
 /** 클립보드 복사 (권한 문제로 실패하면 예전 방식으로 한 번 더 시도) */
@@ -1955,7 +1955,7 @@ function openFromShareLink() {
   // 주소창에서 공유 정보를 지워 새로고침해도 다시 열리지 않게 합니다.
   history.replaceState(history.state, '', location.pathname + location.search);
   openGrid(channels);
-  showToast('🔗 공유받은 멀티뷰를 열었어요');
+  showToast('공유받은 조합으로 열었어요');
   return true;
 }
 
@@ -1978,13 +1978,13 @@ function createMoreMenu() {
     button.classList.add('chzzk-grid-menu-item');
     return button;
   };
-  const thermo = item('📈 온도계 숨기기', toggleThermometer);
+  const thermo = item('온도계 숨기기', toggleThermometer);
   thermo.classList.add('chzzk-grid-thermo-toggle');
   menu.append(
-    item('🔗 공유 링크 복사', copyShareLink),
+    item('공유 링크 복사', copyShareLink),
     thermo,
-    item('⌨️ 단축키 보기 (?)', toggleShortcutHelp),
-    item('↗ 모두 새 탭에서 열기', openAllInTabs),
+    item('단축키 보기 (?)', toggleShortcutHelp),
+    item('모두 새 탭에서 열기', openAllInTabs),
   );
   wrapper.append(createButton('⋯', '더보기: 공유 링크 · 온도계 · 단축키 · 모두 새 탭', () => (menu.hidden = !menu.hidden)), menu);
   return wrapper;
@@ -2004,7 +2004,7 @@ function handleOutsideMenuClick(event) {
 
 const captureState = { busy: false, pending: new Map() };
 
-/** 툴바 📸 버튼: 모든 화면을 찍어 한 장으로 합친 뒤 다운로드하고 히스토리 썸네일로 저장합니다. */
+/** 툴바 '인증샷' 버튼: 모든 화면을 찍어 한 장으로 합친 뒤 다운로드하고 히스토리 썸네일로 저장합니다. */
 async function captureMultiview() {
   if (captureState.busy || !gridState.body) return;
   captureState.busy = true;
@@ -2015,10 +2015,10 @@ async function captureMultiview() {
     downloadCanvas(canvas);
     await saveCaptureThumbnail(canvas);
     const missing = shots.some((shot) => !shot.image);
-    showToast(missing ? '📸 인증샷을 저장했습니다 (일부 화면은 캡처할 수 없었어요)' : '📸 인증샷을 저장했습니다');
+    showToast(missing ? '인증샷 저장 (일부 화면은 안 찍혔어요)' : '인증샷 저장했어요');
   } catch (error) {
     console.warn('[치즈그리드] 인증샷을 만들 수 없습니다:', error.message);
-    showToast('인증샷을 만들 수 없습니다');
+    showToast('인증샷을 못 찍었어요');
   } finally {
     captureState.busy = false;
   }
@@ -2080,7 +2080,7 @@ function getShotBounds(shots) {
 
 /** 찍은 장면들을 화면 배치 그대로 한 장의 캔버스에 그립니다. */
 function composeCapture(shots) {
-  if (!shots.length) throw new Error('캡처할 화면이 없습니다');
+  if (!shots.length) throw new Error('찍을 화면이 없어요');
   const bounds = getShotBounds(shots);
   const scale = Math.min(2, CAPTURE_MAX_WIDTH / bounds.width);
   const canvas = document.createElement('canvas');
@@ -2339,6 +2339,7 @@ async function initTopPage() {
   document.addEventListener('click', handleOutsideMenuClick);
   window.addEventListener('hashchange', openFromShareLink);
   chrome.runtime.onMessage.addListener(handleRuntimeMessage);
+  globalThis.chzzkGridFloat?.restore(); // 🪟 미니 패널 (float-panel.js)
   const response = await sendToBackground({ type: 'CONTENT_READY' });
   if (response?.channels?.length) openGrid(response.channels);
   else openFromShareLink();

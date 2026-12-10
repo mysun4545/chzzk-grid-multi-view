@@ -41,7 +41,7 @@
 
 .chzzk-grid-dropzone-label {
   padding: 12px 22px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgba(0, 0, 0, 0.78);
   color: #00ffa3;
   font: 700 16px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -91,7 +91,7 @@
   min-width: 190px;
   padding: 6px;
   border: 1px solid #2c3038;
-  border-radius: 10px;
+  border-radius: 6px;
   background: #14171c;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
@@ -120,7 +120,7 @@
   width: min(420px, 90%);
   padding: 18px 20px 14px;
   border: 1px solid rgba(0, 255, 163, 0.4);
-  border-radius: 14px;
+  border-radius: 8px;
   background: rgba(20, 23, 28, 0.97);
   color: #e8eaed;
   transform: translate(-50%, -50%);
@@ -606,8 +606,8 @@
   left: 10px;
   bottom: 12px;
   padding: 4px 10px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff5c5c, #ffc857);
+  border-radius: 4px;
+  background: #ff5c5c;
   color: #141517;
   font-size: 13px;
   font-weight: 800;
@@ -655,7 +655,7 @@
   z-index: 2147483200;
   transform: translateX(-50%);
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgba(0, 0, 0, 0.85);
   color: #00ffa3;
   font: 600 14px/1.4 system-ui, -apple-system, 'Malgun Gothic', sans-serif;
@@ -866,7 +866,7 @@ body.chzzk-grid-panel {
   margin-bottom: 10px;
   padding: 12px;
   border: 1px solid #23262d;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #161920;
 }
 
@@ -892,7 +892,7 @@ body.chzzk-grid-panel {
   margin-bottom: 8px;
   padding: 8px;
   border: 1px solid #23262d;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #161920;
 }
 
@@ -972,7 +972,7 @@ body.chzzk-grid-panel {
 
 .chzzk-grid-layout-badge {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgba(0, 255, 163, 0.14);
   color: #00ffa3;
   font-weight: 700;
@@ -1060,7 +1060,7 @@ body.chzzk-grid-panel {
 .chzzk-grid-tag {
   padding: 1px 8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 4px;
   background: #23262d;
   color: #00ffa3;
   font-family: inherit;
@@ -1103,7 +1103,7 @@ body.chzzk-grid-panel {
   margin: 0 0 14px;
   padding: 12px;
   border: 1px solid #23262d;
-  border-radius: 12px;
+  border-radius: 6px;
 }
 
 .chzzk-grid-settings legend {
@@ -1144,7 +1144,7 @@ body.chzzk-grid-panel {
   margin-bottom: 12px;
   padding: 12px;
   border: 1px solid #23262d;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #161920;
 }
 
@@ -1235,7 +1235,7 @@ body.chzzk-grid-panel {
   gap: 4px;
   padding: 2px 4px 2px 10px;
   border: 1px solid rgba(0, 255, 163, 0.35);
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgba(0, 255, 163, 0.08);
   color: #e8eaed;
   font-size: 12px;
@@ -1284,7 +1284,7 @@ body.chzzk-grid-panel {
   gap: 2px;
   min-width: 0;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: #1b1f26;
 }
 
@@ -1391,7 +1391,7 @@ body.chzzk-grid-panel {
   text-align: center;
 }
 
-#tools-message:empty {
+.chzzk-grid-panel #tools-message:empty {
   display: none;
 }
 
@@ -1431,7 +1431,7 @@ body.chzzk-grid-dash {
   padding-bottom: 24px;
 }
 
-#dash-message:empty {
+.chzzk-grid-panel #dash-message:empty {
   display: none;
 }
 
@@ -1471,7 +1471,7 @@ body.chzzk-grid-dash {
 .chzzk-grid-dash-empty {
   padding: 20px;
   border: 1px dashed #2c3038;
-  border-radius: 12px;
+  border-radius: 6px;
   color: #8a8f98;
   text-align: center;
 }
@@ -1511,7 +1511,7 @@ body.chzzk-grid-dash {
 .chzzk-grid-dash-card {
   overflow: hidden;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #171a20;
   cursor: pointer;
   transition: border-color 0.15s, transform 0.15s;
@@ -1651,7 +1651,7 @@ body.chzzk-grid-dash {
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid rgba(0, 255, 163, 0.35);
-  border-radius: 12px;
+  border-radius: 6px;
   background: rgba(0, 255, 163, 0.06);
 }
 
@@ -1691,7 +1691,7 @@ body.chzzk-grid-dash {
   gap: 12px;
   padding: 10px 14px;
   border: 1px solid #00ffa3;
-  border-radius: 999px;
+  border-radius: 4px;
   background: #171a20;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
   transform: translateX(-50%);
@@ -1712,7 +1712,7 @@ body.chzzk-grid-dash {
 }
 
 .chzzk-grid-dash-selection .chzzk-grid-panel-button {
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 13px;
 }
 
@@ -1727,7 +1727,7 @@ body.chzzk-grid-dash {
 .chzzk-grid-dash-chip {
   padding: 6px 12px;
   border: 1px solid #2c3038;
-  border-radius: 999px;
+  border-radius: 4px;
   background: #171a20;
   color: #b4b8bf;
   font: inherit;
@@ -1760,7 +1760,7 @@ body.chzzk-grid-dash {
   aspect-ratio: 16 / 9;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #0b0d10;
   color: inherit;
   font: inherit;
@@ -1801,7 +1801,7 @@ body.chzzk-grid-dash {
   max-width: min(1100px, 92vw);
   padding: 16px;
   border: 1px solid #2c3038;
-  border-radius: 16px;
+  border-radius: 8px;
   background: #0f1115;
   color: #e8eaed;
 }
@@ -1814,7 +1814,7 @@ body.chzzk-grid-dash {
   display: block;
   width: 100%;
   max-height: 70vh;
-  border-radius: 10px;
+  border-radius: 6px;
   object-fit: contain;
   background: #000;
 }
@@ -1869,7 +1869,7 @@ body.chzzk-grid-dash {
 .chzzk-grid-dash-rank {
   margin: 0;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #171a20;
 }
 
@@ -2036,7 +2036,7 @@ body.chzzk-grid-dash {
   gap: 10px;
   padding: 8px;
   border: 1px solid #2c3038;
-  border-radius: 10px;
+  border-radius: 6px;
   background: #171a20;
   color: inherit;
   font: inherit;
@@ -2118,7 +2118,7 @@ body.chzzk-grid-dash {
   flex-wrap: wrap;
   justify-content: center;
   max-width: calc(100vw - 48px);
-  border-radius: 16px;
+  border-radius: 8px;
 }
 
 .chzzk-grid-dash-picks {
@@ -2133,7 +2133,7 @@ body.chzzk-grid-dash {
   gap: 6px;
   padding: 3px 4px 3px 8px;
   border: 1px solid #2c3038;
-  border-radius: 999px;
+  border-radius: 4px;
   background: #1b1f26;
   cursor: grab;
   user-select: none;
@@ -2196,7 +2196,7 @@ body.chzzk-grid-dash {
   min-width: 0;
 }
 
-#channel-add-form {
+.chzzk-grid-panel #channel-add-form {
   margin-top: 0;
 }
 
@@ -2292,7 +2292,7 @@ body.chzzk-grid-dash {
   gap: 8px;
   margin-top: 14px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #171a20;
 }
 
@@ -2301,7 +2301,7 @@ body.chzzk-grid-dash {
   font-size: 14px;
 }
 
-#backup-message:empty {
+.chzzk-grid-panel #backup-message:empty {
   display: none;
 }
 
@@ -2323,10 +2323,8 @@ body.chzzk-grid-dash {
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 28px;
-  border: 1px solid rgba(0, 255, 163, 0.35);
-  border-radius: 20px;
-  background: linear-gradient(135deg, rgba(0, 255, 163, 0.1), rgba(0, 255, 163, 0) 60%), #171a20;
+  padding: 0 0 28px;
+  border-bottom: 1px solid #23262d;
 }
 
 .chzzk-grid-welcome-hero h1 {
@@ -2371,7 +2369,7 @@ body.chzzk-grid-dash {
   flex-direction: column;
   gap: 6px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #171a20;
   color: #b4b8bf;
   font-size: 13px;
@@ -2383,12 +2381,11 @@ body.chzzk-grid-dash {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #00ffa3;
-  color: #0b0d10;
+  justify-content: flex-start;
+  color: #00ffa3;
+  font-size: 22px;
   font-weight: 800;
+  line-height: 1;
 }
 
 .chzzk-grid-welcome-steps strong,
@@ -2399,14 +2396,22 @@ body.chzzk-grid-dash {
 
 .chzzk-grid-welcome-features {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0 32px;
+}
+
+/* 기능 목록은 카드 대신 줄로 구분 */
+.chzzk-grid-welcome-features article {
+  padding: 12px 0;
+  border-top: 1px solid #23262d;
+  border-radius: 0;
+  background: none;
 }
 
 .chzzk-grid-welcome-keys {
   width: 100%;
   border-collapse: collapse;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #171a20;
   overflow: hidden;
 }
@@ -2438,15 +2443,13 @@ body.chzzk-grid-dash {
 
 .chzzk-grid-welcome-note {
   margin: 28px 0 0;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: rgba(255, 200, 87, 0.08);
-  color: #b4b8bf;
+  color: #8a8f98;
   font-size: 13px;
 }
 
 @media (max-width: 760px) {
-  .chzzk-grid-welcome-steps { grid-template-columns: 1fr; }
+  .chzzk-grid-welcome-steps,
+  .chzzk-grid-welcome-features { grid-template-columns: 1fr; }
   .chzzk-grid-welcome-hero { flex-direction: column; text-align: center; }
   .chzzk-grid-welcome-actions { justify-content: center; }
 }
@@ -2515,4 +2518,528 @@ body.chzzk-grid-dash {
 
 .chzzk-grid-resizing-rows {
   cursor: row-resize;
+}
+
+/* ---------- 🪟 미니 패널 안쪽 화면 공통 (sidepanel.html?mode=float) ---------- */
+body.chzzk-grid-panel-window {
+  background: #0c0e12;
+}
+
+/* 머리: 아이콘 + 흰 제목, 버튼은 조용하게 */
+.chzzk-grid-panel-window .chzzk-grid-panel-header {
+  padding: 14px 16px 10px;
+  border-bottom: 0;
+  background: rgba(12, 14, 18, 0.92);
+  backdrop-filter: blur(8px);
+}
+
+.chzzk-grid-panel-window .chzzk-grid-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #f2f3f5;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-panel-title::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: url('icons/icon32.png') center / cover;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-panel-title span {
+  margin-left: 0;
+  color: #5f646d;
+  font-size: 11px;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-dash-header-actions .chzzk-grid-panel-button {
+  border-color: transparent;
+  background: transparent;
+  color: #9aa0a8;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-dash-header-actions .chzzk-grid-panel-button:hover {
+  background: #1b1f26;
+  color: #f2f3f5;
+}
+
+/* 탭: 밑줄 대신 한 덩어리 안에서 고르는 모양 */
+.chzzk-grid-panel-window .chzzk-grid-tabs {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #16191f;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-tab {
+  padding: 6px 0;
+  border: 0;
+  border-radius: 6px;
+  color: #7d828b;
+  transition: background 0.15s, color 0.15s;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-tab:hover {
+  color: #d4d7dc;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-tab-active {
+  background: #262a32;
+  color: #fff;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-view {
+  padding: 4px 16px 20px;
+}
+
+/* 검색줄 */
+.chzzk-grid-panel-window .chzzk-grid-input {
+  border-color: #20242b;
+  background: #14171c;
+}
+
+.chzzk-grid-panel-window #search-input {
+  padding-left: 30px;
+  background: #14171c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%236f747d' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5 13 13'/%3E%3C/svg%3E") 10px center no-repeat;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-list-toolbar .chzzk-grid-panel-button {
+  border-color: #20242b;
+  background: #14171c;
+  color: #b4b8bf;
+}
+
+/* 상태 줄: 앞에 작은 점 */
+.chzzk-grid-panel-window .chzzk-grid-status:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 2px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-status[data-type="success"] {
+  color: #8fd9b8;
+}
+
+/* 카드: 테두리 대신 살짝 밝은 바탕, 올리면 테두리 */
+.chzzk-grid-panel-window .chzzk-grid-card,
+.chzzk-grid-panel-window .chzzk-grid-highlight,
+.chzzk-grid-panel-window .chzzk-grid-tool-card {
+  border-color: transparent;
+  border-radius: 8px;
+  background: #15181d;
+  transition: border-color 0.15s;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card:hover,
+.chzzk-grid-panel-window .chzzk-grid-highlight:hover {
+  border-color: #2a2f37;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card {
+  padding: 12px 14px;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-layout-badge {
+  padding: 0;
+  background: none;
+  font-size: 12px;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card-date,
+.chzzk-grid-panel-window .chzzk-grid-card-count {
+  color: #5f646d;
+  font-size: 11px;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card-title {
+  margin: -2px 0 6px;
+  color: #f2f3f5;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* 채널 줄: 방송 중이면 프로필에 빨간 테, 꺼져 있으면 흐리게 */
+.chzzk-grid-panel-window .chzzk-grid-channel {
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-channel:has(.chzzk-grid-badge-live) .chzzk-grid-avatar {
+  box-shadow: 0 0 0 2px #15181d, 0 0 0 4px #ff3b3b;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-channel:has(.chzzk-grid-badge-off) .chzzk-grid-avatar {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-channel:has(.chzzk-grid-badge-off) .chzzk-grid-channel-name {
+  color: #7d828b;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-badge-off {
+  background: none;
+  color: #5f646d;
+}
+
+/* 버튼 줄: 복원만 초록, 나머지는 글자 버튼 */
+.chzzk-grid-panel-window .chzzk-grid-card-actions {
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #1f232a;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card-actions .chzzk-grid-panel-button:not(.chzzk-grid-primary) {
+  border-color: transparent;
+  background: transparent;
+  color: #9aa0a8;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card-actions .chzzk-grid-panel-button:not(.chzzk-grid-primary):hover {
+  background: #1f232a;
+  color: #f2f3f5;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card-actions .chzzk-grid-danger:hover {
+  color: #ff6b6b;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card-actions .chzzk-grid-primary {
+  flex: 0 1 auto;
+  margin-right: auto;
+  padding: 6px 16px;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-highlight-day {
+  margin: 16px 0 8px;
+  color: #9aa0a8;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+
+/* 창을 넓히면 카드를 두 줄 이상으로 */
+@media (min-width: 720px) {
+  .chzzk-grid-panel-window #history-list,
+  .chzzk-grid-panel-window #highlight-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+
+  .chzzk-grid-panel-window #history-list .chzzk-grid-card,
+  .chzzk-grid-panel-window #highlight-list .chzzk-grid-highlight {
+    margin-bottom: 0;
+  }
+}
+
+/* 얇은 스크롤바 */
+.chzzk-grid-panel-window::-webkit-scrollbar {
+  width: 8px;
+}
+
+.chzzk-grid-panel-window::-webkit-scrollbar-thumb {
+  border: 2px solid #0c0e12;
+  border-radius: 4px;
+  background: #2a2f37;
+}
+
+.chzzk-grid-panel-window::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-highlight .chzzk-grid-card-actions {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-card-actions .chzzk-grid-fav-on.chzzk-grid-panel-button {
+  color: #ffc857;
+}
+
+/* ---------- 🪟 치지직 화면 위 미니 패널 (content.js가 띄우는 카드) ---------- */
+.chzzk-grid-float {
+  position: fixed;
+  z-index: 2147483050;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #262a32;
+  border-radius: 12px;
+  background: #0c0e12;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  animation: chzzk-grid-float-in 0.18s ease-out;
+}
+
+@keyframes chzzk-grid-float-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.chzzk-grid-float-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid #1a1d23;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.chzzk-grid-float-busy .chzzk-grid-float-bar {
+  cursor: grabbing;
+}
+
+.chzzk-grid-float-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.chzzk-grid-float-title {
+  flex: 1;
+  overflow: hidden;
+  color: #f2f3f5;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chzzk-grid-float .chzzk-grid-button {
+  padding: 3px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: #9aa0a8;
+  font-size: 12px;
+}
+
+.chzzk-grid-float .chzzk-grid-button:hover {
+  border-color: transparent;
+  background: #1f232a;
+  color: #f2f3f5;
+}
+
+.chzzk-grid-float .chzzk-grid-float-close:hover {
+  background: rgba(255, 92, 92, 0.16);
+  color: #ff6b6b;
+}
+
+.chzzk-grid-float-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #0c0e12;
+}
+
+/* 끌거나 크기를 바꾸는 동안에는 안쪽 화면이 마우스를 가로채지 않게 */
+.chzzk-grid-float-busy .chzzk-grid-float-frame {
+  pointer-events: none;
+}
+
+.chzzk-grid-float-busy {
+  user-select: none;
+}
+
+/* 오른쪽 아래 크기 손잡이 */
+.chzzk-grid-float-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background:
+    linear-gradient(135deg, transparent 55%, #3a3f48 55%, #3a3f48 62%, transparent 62%),
+    linear-gradient(135deg, transparent 74%, #3a3f48 74%, #3a3f48 81%, transparent 81%);
+}
+
+.chzzk-grid-float-grip:hover {
+  background:
+    linear-gradient(135deg, transparent 55%, #00ffa3 55%, #00ffa3 62%, transparent 62%),
+    linear-gradient(135deg, transparent 74%, #00ffa3 74%, #00ffa3 81%, transparent 81%);
+}
+
+/* 접었을 때: 이름 줄만 남은 작은 막대 */
+.chzzk-grid-float.chzzk-grid-float-collapsed {
+  width: auto !important;
+  height: auto !important;
+  border-radius: 10px;
+}
+
+.chzzk-grid-float-collapsed .chzzk-grid-float-bar {
+  border-bottom: 0;
+}
+
+.chzzk-grid-float-collapsed .chzzk-grid-float-frame,
+.chzzk-grid-float-collapsed .chzzk-grid-float-grip {
+  display: none;
+}
+
+.chzzk-grid-float-collapsed .chzzk-grid-float-title {
+  flex: none;
+  margin-right: 6px;
+}
+
+/* 미니 패널 안쪽 화면 (sidepanel.html?mode=float): 이름 줄은 바깥 카드가 맡음 */
+body.chzzk-grid-panel-float {
+  padding-bottom: 0;
+}
+
+.chzzk-grid-panel-float .chzzk-grid-panel-title-row {
+  display: none;
+}
+
+.chzzk-grid-panel-float .chzzk-grid-panel-header {
+  padding: 10px 12px 8px;
+}
+
+.chzzk-grid-panel-float .chzzk-grid-view {
+  padding: 4px 12px 16px;
+}
+
+.chzzk-grid-panel-window .chzzk-grid-tab {
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 🎨 미니 패널 배경 = 치지직 페이지 배경색 (content.js가 읽어서 넣어 줌, 없으면 기본 어두운 색) ---------- */
+.chzzk-grid-float {
+  --chzzk-grid-float-line: color-mix(in srgb, var(--chzzk-grid-float-bg, #0c0e12) 90%, #fff);
+  border-color: color-mix(in srgb, var(--chzzk-grid-float-bg, #0c0e12) 84%, #fff);
+  background: var(--chzzk-grid-float-bg, #0c0e12);
+}
+
+.chzzk-grid-float-bar {
+  border-bottom-color: var(--chzzk-grid-float-line);
+}
+
+.chzzk-grid-float-frame {
+  background: var(--chzzk-grid-float-bg, #0c0e12);
+}
+
+body.chzzk-grid-panel-float {
+  --chzzk-grid-page-surface: color-mix(in srgb, var(--chzzk-grid-page-bg, #0c0e12) 93%, #fff);
+  --chzzk-grid-page-raised: color-mix(in srgb, var(--chzzk-grid-page-bg, #0c0e12) 85%, #fff);
+  background: var(--chzzk-grid-page-bg, #0c0e12);
+}
+
+.chzzk-grid-panel-float .chzzk-grid-panel-header {
+  background: var(--chzzk-grid-page-bg, #0c0e12);
+  backdrop-filter: none;
+}
+
+.chzzk-grid-panel-float .chzzk-grid-card,
+.chzzk-grid-panel-float .chzzk-grid-highlight,
+.chzzk-grid-panel-float .chzzk-grid-tool-card,
+.chzzk-grid-panel-float .chzzk-grid-tabs,
+.chzzk-grid-panel-float .chzzk-grid-input,
+.chzzk-grid-panel-float #search-input,
+.chzzk-grid-panel-float .chzzk-grid-list-toolbar .chzzk-grid-panel-button {
+  background-color: var(--chzzk-grid-page-surface);
+}
+
+.chzzk-grid-panel-float .chzzk-grid-tab-active {
+  background: var(--chzzk-grid-page-raised);
+}
+
+.chzzk-grid-panel-float .chzzk-grid-card:hover,
+.chzzk-grid-panel-float .chzzk-grid-highlight:hover {
+  border-color: var(--chzzk-grid-page-raised);
+}
+
+.chzzk-grid-panel-float .chzzk-grid-card-actions {
+  border-top-color: var(--chzzk-grid-page-raised);
+}
+
+.chzzk-grid-panel-float .chzzk-grid-channel:has(.chzzk-grid-badge-live) .chzzk-grid-avatar {
+  box-shadow: 0 0 0 2px var(--chzzk-grid-page-surface), 0 0 0 4px #ff3b3b;
+}
+
+.chzzk-grid-panel-float .chzzk-grid-card-actions .chzzk-grid-panel-button:not(.chzzk-grid-primary):hover {
+  background: var(--chzzk-grid-page-raised);
+}
+
+/* 🛡️ 다른 사이트의 전역 스타일(button · img · section 등)이 미니 패널에 끼어들지 않게 초기화 */
+.chzzk-grid-float,
+.chzzk-grid-float * {
+  box-sizing: border-box;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+  float: none;
+}
+
+.chzzk-grid-float {
+  margin: 0;
+  padding: 0;
+  color: #e8eaed;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  direction: ltr;
+}
+
+.chzzk-grid-float .chzzk-grid-button {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  font: 600 12px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  text-decoration: none;
+  opacity: 1;
+}
+
+.chzzk-grid-float .chzzk-grid-float-icon {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.chzzk-grid-float .chzzk-grid-float-frame {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chzzk-grid-float .chzzk-grid-float-title {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font: 700 13px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }

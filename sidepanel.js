@@ -14,6 +14,7 @@ const MAX_KEYWORDS = 20;
 const REPORT_DAYS = 7;
 const WEEKDAY_FORMATTER = new Intl.DateTimeFormat('ko-KR', { weekday: 'short' });
 const LIVE_REFRESH_INTERVAL_MS = 60 * 1000;
+const CHZZK_PAGE_PREFIX = 'https://chzzk.naver.com/';
 const STATUS_LABELS = {
   OPEN: { text: 'LIVE', className: 'chzzk-grid-badge-live' },
   CLOSE: { text: 'OFF', className: 'chzzk-grid-badge-off' },
@@ -22,16 +23,16 @@ const STATUS_LABELS = {
 };
 const EMPTY_MESSAGES = {
   HISTORY: {
-    title: '아직 기록이 없습니다',
-    lines: ['치지직 방송을 보다가 왼쪽 팔로우 채널을 플레이어 위로 끌어다 놓아 보세요.', '2개 이상의 채널을 함께 보면 이곳에 자동으로 기록됩니다.'],
+    title: '아직 기록이 없어요',
+    lines: ['방송 보다가 왼쪽 팔로우 채널을 플레이어로 끌어 놓으면 시작돼요.', '두 채널 이상 같이 보면 여기 남아요.'],
   },
   FAVORITES: {
-    title: '즐겨찾기한 조합이 없습니다',
-    lines: ['히스토리 카드의 ☆ 버튼을 누르면 이곳에 모입니다.', '즐겨찾기한 조합의 멤버가 모두 방송을 켜면 🔔 알림으로 알려드려요.'],
+    title: '즐겨찾기가 비어 있어요',
+    lines: ['히스토리에서 ☆를 누르면 여기로 와요.', '멤버가 다 켜지면 알림이 떠요.'],
   },
   SEARCH: {
-    title: '검색 결과가 없습니다',
-    lines: ['다른 검색어를 입력하거나 검색창을 비워 보세요.', '즐겨찾기 탭에서는 즐겨찾기한 조합 안에서만 검색됩니다.'],
+    title: '검색 결과 없음',
+    lines: ['다른 이름으로 찾아보세요.', '즐겨찾기 탭에선 즐겨찾기 안에서만 찾아요.'],
   },
 };
 const DATE_FORMATTER = new Intl.DateTimeFormat('ko-KR', {
@@ -75,9 +76,9 @@ function createPanelButton(text, title, onClick, extraClass = '') {
 async function sendMessage(message) {
   try {
     const response = await chrome.runtime.sendMessage(message);
-    return response || { ok: false, error: '응답이 없습니다' };
+    return response || { ok: false, error: '응답이 없어요' };
   } catch (error) {
-    return { ok: false, error: '확장 프로그램 백그라운드와 통신할 수 없습니다' };
+    return { ok: false, error: '확장 프로그램이 응답하지 않아요. 새로고침해 보세요' };
   }
 }
 
@@ -114,7 +115,7 @@ async function loadHistory() {
     state.history = Array.isArray(data[STORAGE_KEYS.HISTORY]) ? data[STORAGE_KEYS.HISTORY] : [];
   } catch (error) {
     state.history = [];
-    setStatus('저장된 기록을 불러올 수 없습니다', 'error');
+    setStatus('기록을 못 불러왔어요', 'error');
   }
 }
 
@@ -184,7 +185,7 @@ function createEntryCard(entry) {
   const channels = createElement('ul', 'chzzk-grid-channel-list');
   channels.append(...entry.channels.map(createChannelRow));
   card.append(meta);
-  if (entry.title) card.append(createElement('div', 'chzzk-grid-card-title', `💾 ${entry.title}`));
+  if (entry.title) card.append(createElement('div', 'chzzk-grid-card-title', `${entry.title}`));
   const thumbnail = createThumbnail(entry);
   if (thumbnail) card.append(thumbnail);
   card.append(channels, createTagRow(entry), createCardActions(entry));
@@ -247,13 +248,13 @@ ${formatStartTime(status.openedAt)} 방송 시작`.trim();
   return detail;
 }
 
-/** 방송 시작부터 지금까지를 '⏱ 2시간 5분째' / '⏱ 12분째' 형태로 바꿉니다. (모르면 빈 문자열) */
+/** 방송 시작부터 지금까지를 '2시간 5분째' / '12분째' 형태로 바꿉니다. (모르면 빈 문자열) */
 function formatElapsed(openedAt) {
   if (!openedAt) return '';
   const minutes = Math.max(0, Math.floor((Date.now() - openedAt) / 60000));
   const hours = Math.floor(minutes / 60);
-  if (!hours) return `⏱ ${minutes}분째`;
-  return `⏱ ${hours}시간${minutes % 60 ? ` ${minutes % 60}분` : ''}째`;
+  if (!hours) return `${minutes}분째`;
+  return `${hours}시간${minutes % 60 ? ` ${minutes % 60}분` : ''}째`;
 }
 
 /** 방송 시작 시각을 '오늘 오후 2:30' / '어제 오후 11:05' 형태로 바꿉니다. */
@@ -288,9 +289,9 @@ function createCardActions(entry) {
   const actions = createElement('div', 'chzzk-grid-card-actions');
   actions.append(
     createPanelButton('멀티뷰 복원', '이 조합으로 멀티뷰를 다시 엽니다', () => restoreEntry(entry), 'chzzk-grid-primary'),
-    createPanelButton(entry.favorite ? '★' : '☆', '즐겨찾기', () => toggleFavorite(entry.id)),
-    createPanelButton('#태그', '방송 제목을 분석해 해시태그를 생성합니다', (event) => requestTags(entry.id, event.currentTarget)),
-    createPanelButton('🔗', '이 조합의 공유 링크를 복사합니다', () => copyShareLink(entry)),
+    createPanelButton(entry.favorite ? '★' : '☆', '즐겨찾기', () => toggleFavorite(entry.id), entry.favorite ? 'chzzk-grid-fav-on' : ''),
+    createPanelButton('#태그', '방송 제목으로 태그 달기', (event) => requestTags(entry.id, event.currentTarget)),
+    createPanelButton('공유', '이 조합의 공유 링크를 복사합니다', () => copyShareLink(entry)),
     createPanelButton('삭제', '이 기록을 삭제합니다', () => deleteEntry(entry.id), 'chzzk-grid-danger'),
   );
   return actions;
@@ -302,13 +303,13 @@ function createCardActions(entry) {
 
 /** 기록된 조합으로 멀티뷰를 복원합니다. */
 async function restoreEntry(entry) {
-  setStatus('멀티뷰를 복원하는 중입니다...');
+  setStatus('여는 중…');
   const response = await sendMessage({ type: 'RESTORE_MULTIVIEW', channels: entry.channels });
   if (!response.ok) {
-    setStatus(response.error || '멀티뷰를 복원할 수 없습니다', 'error');
+    setStatus(response.error || '멀티뷰를 못 열었어요', 'error');
     return;
   }
-  setStatus(response.openedNewTab ? '새 탭에서 멀티뷰를 복원했습니다' : '멀티뷰를 복원했습니다', 'success');
+  setStatus(response.openedNewTab ? '새 탭에서 열었어요' : '열었어요', 'success');
 }
 
 /** 이 조합을 여는 공유 링크를 복사합니다. (content.js의 buildShareLink와 같은 형식) */
@@ -318,9 +319,9 @@ async function copyShareLink(entry) {
   const link = `https://chzzk.naver.com/live/${entry.channels[0].id}#chzzk-grid=${ids}&n=${names}`;
   try {
     await navigator.clipboard.writeText(link);
-    setStatus('🔗 공유 링크를 복사했어요! 받는 사람도 치즈그리드가 있으면 같은 멀티뷰로 열려요', 'success');
+    setStatus('공유 링크 복사됨 (받는 쪽도 치즈그리드가 있어야 열려요)', 'success');
   } catch (error) {
-    setStatus('링크를 복사할 수 없습니다', 'error');
+    setStatus('복사가 안 됐어요', 'error');
   }
 }
 
@@ -333,20 +334,20 @@ async function toggleFavorite(entryId) {
 async function deleteEntry(entryId) {
   if (!confirm('이 기록을 삭제할까요?')) return;
   await updateEntry(entryId, () => null);
-  setStatus('기록을 삭제했습니다', 'success');
+  setStatus('삭제했어요', 'success');
 }
 
 /** 해시태그 생성을 요청합니다. */
 async function requestTags(entryId, button) {
   button.disabled = true;
-  setStatus('방송 제목을 분석해 태그를 만드는 중입니다...');
+  setStatus('태그 만드는 중…');
   const response = await sendMessage({ type: 'GENERATE_TAGS', entryId });
   button.disabled = false;
   if (!response.ok) {
-    setStatus(response.error || '태그를 생성할 수 없습니다', 'error');
+    setStatus(response.error || '태그를 못 만들었어요', 'error');
     return;
   }
-  setStatus(response.warning || `태그 생성 완료: ${response.tags.join(' ')}`, response.warning ? 'warn' : 'success');
+  setStatus(response.warning || `태그: ${response.tags.join(' ')}`, response.warning ? 'warn' : 'success');
 }
 
 /** 검색어를 적용합니다. */
@@ -360,10 +361,10 @@ function applySearch(query) {
 async function refreshLiveStatus(force) {
   const ids = [...new Set(state.history.flatMap((entry) => entry.channels.map((channel) => channel.id)))];
   if (!ids.length) return;
-  if (force) setStatus('방송 상태를 불러오는 중입니다...');
+  if (force) setStatus('방송 상태 확인 중…');
   const response = await sendMessage({ type: 'FETCH_LIVE_STATUS', channelIds: ids, force });
   if (!response.ok) {
-    setStatus(response.error || '상태 정보를 불러올 수 없습니다', response.code === 'NO_SOURCE' ? 'info' : 'error');
+    setStatus(response.error || '방송 상태를 못 불러왔어요', response.code === 'NO_SOURCE' ? 'info' : 'error');
     return;
   }
   state.statuses = { ...state.statuses, ...response.statuses };
@@ -411,7 +412,7 @@ async function loadTools() {
     state.reportEnabled = data[STORAGE_KEYS.REPORT]?.enabled !== false;
     state.watchLog = data[STORAGE_KEYS.WATCH_LOG]?.days ? data[STORAGE_KEYS.WATCH_LOG] : { days: {} };
   } catch (error) {
-    setToolsMessage('도구 설정을 불러올 수 없습니다', 'error');
+    setToolsMessage('도구 설정을 못 불러왔어요', 'error');
   }
 }
 
@@ -519,12 +520,12 @@ function renderReport() {
   const body = $('report-body');
   if (!body) return;
   if (!state.reportEnabled) {
-    body.replaceChildren(createElement('p', 'chzzk-grid-report-empty', '시청 기록이 꺼져 있어요. 스위치를 켜면 지금부터 기록해요.'));
+    body.replaceChildren(createElement('p', 'chzzk-grid-report-empty', '꺼져 있어요. 스위치를 켜면 이때부터 쌓여요.'));
     return;
   }
   const report = computeReport();
   if (!report.total) {
-    body.replaceChildren(createElement('p', 'chzzk-grid-report-empty', '아직 기록이 없어요. 멀티뷰를 1분 이상 보면 여기에 쌓여요.'));
+    body.replaceChildren(createElement('p', 'chzzk-grid-report-empty', '아직 없어요. 멀티뷰를 1분 넘게 보면 쌓여요.'));
     return;
   }
   const peakHour = report.hours.indexOf(Math.max(...report.hours));
@@ -616,7 +617,7 @@ async function toggleReport(event) {
 async function resetReport() {
   if (!confirm('시청 기록을 모두 지울까요?')) return;
   await chrome.storage.local.set({ [STORAGE_KEYS.WATCH_LOG]: { days: {} } });
-  setToolsMessage('시청 기록을 초기화했습니다', 'success');
+  setToolsMessage('시청 기록 지웠어요', 'success');
 }
 
 /* ---------------------------------------------------------
@@ -676,7 +677,7 @@ function createHighlightCard(item) {
   const info = createElement('div', 'chzzk-grid-highlight-info');
   const time = new Date(item.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
   info.append(
-    createElement('span', 'chzzk-grid-highlight-time', `🔥 ${time}`),
+    createElement('span', 'chzzk-grid-highlight-time', `${time}`),
     createElement('span', 'chzzk-grid-highlight-name', item.channelName),
     createElement('span', 'chzzk-grid-highlight-reason', item.reason === 'reaction' ? '반응 폭발' : '채팅 폭발'),
   );
@@ -729,19 +730,19 @@ async function saveSettings(event) {
   };
   try {
     await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: settings });
-    setSettingsMessage('설정을 저장했습니다', 'success');
+    setSettingsMessage('저장했어요', 'success');
   } catch (error) {
-    setSettingsMessage('설정을 저장할 수 없습니다', 'error');
+    setSettingsMessage('저장이 안 됐어요', 'error');
   }
 }
 
 /** 저장 후 API 연결 상태를 점검합니다. */
 async function testConnections() {
   await saveSettings();
-  setSettingsMessage('연결을 확인하는 중입니다...');
+  setSettingsMessage('연결 확인 중…');
   const response = await sendMessage({ type: 'TEST_CONNECTIONS' });
   if (!response.ok) {
-    setSettingsMessage(response.error || '연결 테스트에 실패했습니다', 'error');
+    setSettingsMessage(response.error || '연결 실패', 'error');
     return;
   }
   setSettingsMessage(response.results.join('\n'), 'info');
@@ -753,7 +754,7 @@ async function clearHistory() {
   await loadHistory();
   const remaining = state.history.filter((entry) => entry.favorite);
   await chrome.storage.local.set({ [STORAGE_KEYS.HISTORY]: remaining });
-  setSettingsMessage(`기록 ${state.history.length - remaining.length}개를 삭제했습니다`, 'success');
+  setSettingsMessage(`기록 ${state.history.length - remaining.length}개 지웠어요`, 'success');
 }
 
 /* ---------------------------------------------------------
@@ -765,7 +766,7 @@ async function handleNotificationDemoKey(event) {
   if (!event.altKey || !event.shiftKey || event.code !== 'KeyN') return;
   event.preventDefault();
   const response = await sendMessage({ type: 'TEST_COMBO_NOTIFICATION' });
-  setStatus(response.ok ? '🔔 알림 미리보기를 띄웠습니다' : (response.error || '알림을 띄울 수 없습니다'), response.ok ? 'success' : 'error');
+  setStatus(response.ok ? '알림 미리보기 띄움' : (response.error || '알림이 안 떠요'), response.ok ? 'success' : 'error');
 }
 
 /** 버튼·입력 이벤트를 연결합니다. */
@@ -783,7 +784,55 @@ function bindEvents() {
   document.querySelectorAll('[data-dashboard]').forEach((button) => {
     button.addEventListener('click', () => sendMessage({ type: 'OPEN_DASHBOARD', tab: button.dataset.dashboard }));
   });
+  $('panel-window-button').addEventListener('click', openFloatPanel);
   bindToolEvents();
+}
+
+/** 치지직 화면 위 미니 패널 안에서 열렸는지 (sidepanel.html?mode=float) */
+function isFloatMode() {
+  return new URLSearchParams(location.search).get('mode') === 'float';
+}
+
+/** 미니 패널 안이면: 이름 줄은 바깥 카드가 맡고, 배경은 치지직 페이지 배경색(content.js가 읽어 준 값)과 똑같이 맞춥니다. */
+function applyPanelWindowMode() {
+  if (!isFloatMode()) return;
+  document.body.classList.add('chzzk-grid-panel-window', 'chzzk-grid-panel-float');
+  $('panel-window-button').hidden = true;
+  const background = new URLSearchParams(location.search).get('bg') || '';
+  if (/^rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)$/.test(background)) {
+    document.documentElement.style.setProperty('--chzzk-grid-page-bg', background);
+  }
+}
+
+/** '띄우기' 버튼은 지금 보는 탭이 치지직일 때만 보입니다. */
+async function updateFloatButton() {
+  if (isFloatMode() || !chrome.tabs?.query) return;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    $('panel-window-button').hidden = !tab?.url?.startsWith(CHZZK_PAGE_PREFIX);
+  } catch (error) {
+    $('panel-window-button').hidden = true;
+  }
+}
+
+/** 탭을 바꾸거나 주소가 바뀌면 '띄우기' 버튼을 다시 확인합니다. */
+function watchActiveTab() {
+  if (isFloatMode() || !chrome.tabs?.onActivated) return;
+  chrome.tabs.onActivated.addListener(updateFloatButton);
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+    if (changeInfo.url) updateFloatButton();
+  });
+  updateFloatButton();
+}
+
+/** '띄우기' 버튼: 지금 보는 치지직 탭 위에 미니 패널을 띄우고, 사이드 패널은 닫습니다. */
+async function openFloatPanel() {
+  const response = await sendMessage({ type: 'SHOW_FLOAT_PANEL' });
+  if (!response.ok) {
+    setStatus(response.error || '미니 패널을 못 띄웠어요', 'error');
+    return;
+  }
+  window.close();
 }
 
 /** 도구 탭(키워드 알림·시청 리포트) 이벤트를 연결합니다. */
@@ -830,9 +879,27 @@ function applySettingsTabVisibility() {
   settingsTab.hidden = true;
 }
 
+/**
+ * 다른 페이지 안에 끼워진 채(iframe) 열렸다면, 우리 미니 패널이 준 확인표가 있을 때만 내용을 보여 줍니다.
+ * (다른 사이트가 이 화면을 몰래 넣어 버튼을 누르게 만드는 것을 막기 위함)
+ */
+async function isAllowedToShow() {
+  if (window.top === window) return true;
+  const token = new URLSearchParams(location.search).get('token');
+  if (!isFloatMode() || !token) return false;
+  const response = await sendMessage({ type: 'CHECK_FLOAT_TOKEN', token });
+  return Boolean(response.ok);
+}
+
 /** 사이드 패널 초기화 */
 async function init() {
+  if (!(await isAllowedToShow())) {
+    document.body.replaceChildren();
+    return;
+  }
   applySettingsTabVisibility();
+  applyPanelWindowMode();
+  watchActiveTab();
   bindEvents();
   watchStorage();
   await Promise.all([loadHistory(), loadHighlights(), loadTools(), loadSettingsForm()]);
