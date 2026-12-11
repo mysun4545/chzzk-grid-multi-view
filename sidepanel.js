@@ -8,7 +8,7 @@
 
 const STORAGE_KEYS = {
   HISTORY: 'history', SETTINGS: 'settings', HIGHLIGHTS: 'highlights',
-  KEYWORD: 'keywordAlert', REPORT: 'watchReport', WATCH_LOG: 'watchLog',
+  KEYWORD: 'keywordAlert', REPORT: 'watchReport', WATCH_LOG: 'watchLog', VOTE: 'chatVote', ACHIEVEMENTS: 'achievements',
 };
 const MAX_KEYWORDS = 20;
 const REPORT_DAYS = 7;
@@ -43,7 +43,7 @@ const DAY_FORMATTER = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'nu
 
 const state = {
   tab: 'history', history: [], highlights: [], statuses: {}, query: '',
-  keywordAlert: { enabled: false, keywords: [], notify: false }, reportEnabled: true, watchLog: { days: {} },
+  keywordAlert: { enabled: false, keywords: [], notify: false }, reportEnabled: true, voteEnabled: true, watchLog: { days: {} },
 };
 
 /* ---------------------------------------------------------
@@ -150,6 +150,7 @@ function buildSearchText(entry) {
 
 /** 목록 전체를 다시 그립니다. */
 function renderList() {
+  hideLivePreview();
   const list = $('history-list');
   const entries = getVisibleEntries();
   list.replaceChildren(...entries.map(createEntryCard));
@@ -212,7 +213,10 @@ function createChannelRow(channel) {
   nameLine.append(createElement('span', 'chzzk-grid-channel-name', status?.name || channel.name));
   if (status) nameLine.append(createLiveBadge(status));
   info.append(nameLine);
-  if (status?.status === 'OPEN') info.append(createLiveDetail(status));
+  if (status?.status === 'OPEN') {
+    info.append(createLiveDetail(status));
+    bindLivePreview(row, channel);
+  }
   row.append(info);
   return row;
 }
@@ -246,6 +250,113 @@ function createLiveDetail(status) {
   if (status.openedAt) detail.title = `${status.title || ''}
 ${formatStartTime(status.openedAt)} 방송 시작`.trim();
   return detail;
+}
+
+/* ---------------------------------------------------------
+ * 방송 미리보기 (방송 중인 채널에 마우스를 올리면 화면 썸네일)
+ * --------------------------------------------------------- */
+
+const PREVIEW_DELAY_MS = 350;
+const PREVIEW_CACHE_MS = 60 * 1000;
+const previewState = { timer: 0, seq: 0, card: null, cache: new Map() };
+
+/** 채널 줄에 마우스를 올리면 잠깐 뒤 미리보기를 띄웁니다. */
+function bindLivePreview(row, channel) {
+  row.classList.add('chzzk-grid-channel-previewable');
+  row.addEventListener('mouseenter', () => {
+    clearTimeout(previewState.timer);
+    previewState.timer = setTimeout(() => showLivePreview(row, channel), PREVIEW_DELAY_MS);
+  });
+  row.addEventListener('mouseleave', hideLivePreview);
+}
+
+/** 미리보기 정보를 가져옵니다. (1분 동안은 다시 묻지 않음) */
+async function getLivePreview(channelId) {
+  const cached = previewState.cache.get(channelId);
+  if (cached && Date.now() - cached.at < PREVIEW_CACHE_MS) return cached.data;
+  const data = await sendMessage({ type: 'FETCH_LIVE_PREVIEW', channelId });
+  if (data.ok) previewState.cache.set(channelId, { at: Date.now(), data });
+  return data;
+}
+
+/** 미리보기 카드를 띄우고 내용을 채웁니다. */
+async function showLivePreview(row, channel) {
+  const seq = ++previewState.seq;
+  const card = getPreviewCard();
+  const status = state.statuses[channel.id] || {};
+  renderPreviewCard(card, { name: status.name || channel.name, loading: true });
+  placePreviewCard(card, row);
+  const data = await getLivePreview(channel.id);
+  if (seq !== previewState.seq || !row.isConnected) return;
+  renderPreviewCard(card, { ...data, name: status.name || channel.name });
+  placePreviewCard(card, row);
+}
+
+/** 미리보기를 닫습니다. */
+function hideLivePreview() {
+  clearTimeout(previewState.timer);
+  previewState.seq += 1;
+  if (previewState.card) previewState.card.hidden = true;
+}
+
+/** 미리보기 카드(화면에 하나만)를 만들거나 돌려줍니다. */
+function getPreviewCard() {
+  if (!previewState.card) {
+    previewState.card = createElement('div', 'chzzk-grid-preview');
+    previewState.card.setAttribute('aria-hidden', 'true');
+    document.body.append(previewState.card);
+  }
+  previewState.card.hidden = false;
+  return previewState.card;
+}
+
+/** 미리보기 카드 안을 그립니다. */
+function renderPreviewCard(card, info) {
+  card.replaceChildren(createPreviewScreen(info));
+  const body = createElement('div', 'chzzk-grid-preview-body');
+  body.append(createElement('div', 'chzzk-grid-preview-title', info.title || info.name || ''));
+  const extra = [info.name, info.category].filter(Boolean).join(' · ');
+  if (extra) body.append(createElement('div', 'chzzk-grid-preview-extra', extra));
+  card.append(body);
+}
+
+/** 미리보기의 화면 부분(썸네일 · 안내 문구)을 만듭니다. */
+function createPreviewScreen(info) {
+  const screen = createElement('div', 'chzzk-grid-preview-screen');
+  if (info.image) {
+    const image = createElement('img');
+    image.src = info.image;
+    image.alt = '';
+    image.referrerPolicy = 'no-referrer';
+    screen.append(image);
+  } else {
+    screen.append(createElement('span', 'chzzk-grid-preview-note', getPreviewNote(info)));
+  }
+  if (info.live) {
+    const viewers = info.viewers ? ` ${info.viewers.toLocaleString('ko-KR')}명` : '';
+    screen.append(createElement('span', 'chzzk-grid-preview-live', `LIVE${viewers}`));
+  }
+  return screen;
+}
+
+/** 썸네일이 없을 때 보여 줄 문구를 고릅니다. */
+function getPreviewNote(info) {
+  if (info.loading) return '불러오는 중…';
+  if (info.ok === false) return info.error || '미리보기를 못 불러왔어요';
+  if (info.live === false) return '지금은 방송을 안 해요';
+  return info.adult ? '연령 제한 방송이라 미리보기가 없어요' : '미리보기 화면이 아직 없어요';
+}
+
+/** 채널 줄 아래(자리가 없으면 위)에 카드를 놓습니다. */
+function placePreviewCard(card, row) {
+  const rect = row.getBoundingClientRect();
+  const width = Math.min(340, window.innerWidth - 16);
+  card.style.width = `${width}px`;
+  card.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+  const height = card.offsetHeight;
+  const below = rect.bottom + 6;
+  const top = below + height <= window.innerHeight - 8 ? below : rect.top - height - 6;
+  card.style.top = `${Math.max(8, top)}px`;
 }
 
 /** 방송 시작부터 지금까지를 '2시간 5분째' / '12분째' 형태로 바꿉니다. (모르면 빈 문자열) */
@@ -407,9 +518,11 @@ function switchTab(tab) {
 /** 도구 탭 데이터(키워드 설정·리포트 설정·시청 기록)를 불러옵니다. */
 async function loadTools() {
   try {
-    const data = await chrome.storage.local.get([STORAGE_KEYS.KEYWORD, STORAGE_KEYS.REPORT, STORAGE_KEYS.WATCH_LOG]);
+    const data = await chrome.storage.local.get([STORAGE_KEYS.KEYWORD, STORAGE_KEYS.REPORT, STORAGE_KEYS.WATCH_LOG, STORAGE_KEYS.VOTE, STORAGE_KEYS.ACHIEVEMENTS]);
     state.keywordAlert = { enabled: false, keywords: [], notify: false, ...(data[STORAGE_KEYS.KEYWORD] || {}) };
     state.reportEnabled = data[STORAGE_KEYS.REPORT]?.enabled !== false;
+    state.voteEnabled = data[STORAGE_KEYS.VOTE]?.enabled !== false;
+    state.achievements = data[STORAGE_KEYS.ACHIEVEMENTS];
     state.watchLog = data[STORAGE_KEYS.WATCH_LOG]?.days ? data[STORAGE_KEYS.WATCH_LOG] : { days: {} };
   } catch (error) {
     setToolsMessage('도구 설정을 못 불러왔어요', 'error');
@@ -420,7 +533,9 @@ async function loadTools() {
 function renderTools() {
   renderKeywordSection();
   $('report-enabled').checked = state.reportEnabled;
+  $('vote-enabled').checked = state.voteEnabled;
   renderReport();
+  renderAchievementSummary();
 }
 
 /** 키워드 스위치·칩 목록·알림 체크를 현재 설정대로 그립니다. */
@@ -613,6 +728,23 @@ async function toggleReport(event) {
   renderReport();
 }
 
+/** 🏆 업적 요약 한 줄: "업적 3 / 16개 · 최근: 올빼미" (자세한 건 대시보드 리포트) */
+function renderAchievementSummary() {
+  const summary = $('achievement-summary');
+  if (!summary || typeof ACHIEVEMENTS === 'undefined') return;
+  const unlocked = normalizeAchievementRecord(state.achievements).unlocked;
+  const done = ACHIEVEMENTS.filter((achievement) => unlocked[achievement.id]);
+  const latest = [...done].sort((a, b) => unlocked[b.id] - unlocked[a.id])[0];
+  summary.textContent = `업적 ${done.length} / ${ACHIEVEMENTS.length}개${latest ? ` · 최근: ${latest.name}` : ' · 멀티뷰를 보면 하나씩 열려요'}`;
+}
+
+/** 🗳️ 채팅 투표 집계 켜기/끄기 (치지직 탭의 chat-vote.js가 바로 반영) */
+async function toggleVote(event) {
+  state.voteEnabled = event.target.checked;
+  await chrome.storage.local.set({ [STORAGE_KEYS.VOTE]: { enabled: state.voteEnabled } });
+  setToolsMessage(state.voteEnabled ? '채팅 투표 집계를 켰어요' : '채팅 투표 집계를 껐어요', 'success');
+}
+
 /** 시청 기록을 모두 지웁니다. */
 async function resetReport() {
   if (!confirm('시청 기록을 모두 지울까요?')) return;
@@ -785,6 +917,8 @@ function bindEvents() {
     button.addEventListener('click', () => sendMessage({ type: 'OPEN_DASHBOARD', tab: button.dataset.dashboard }));
   });
   $('panel-window-button').addEventListener('click', openFloatPanel);
+  document.addEventListener('scroll', hideLivePreview, true);
+  window.addEventListener('blur', hideLivePreview);
   bindToolEvents();
 }
 
@@ -841,6 +975,7 @@ function bindToolEvents() {
   $('keyword-notify').addEventListener('change', (event) => saveKeywordAlert({ notify: event.target.checked }));
   $('keyword-form').addEventListener('submit', addKeyword);
   $('report-enabled').addEventListener('change', toggleReport);
+  $('vote-enabled').addEventListener('change', toggleVote);
   $('report-reset').addEventListener('click', resetReport);
   const reportBody = $('report-body');
   ['mouseover', 'focusin'].forEach((type) => reportBody.addEventListener(type, showChartTooltip));
@@ -860,6 +995,10 @@ function watchStorage() {
       const next = changes[STORAGE_KEYS.HIGHLIGHTS].newValue;
       state.highlights = Array.isArray(next) ? next : [];
       renderHighlights();
+    }
+    if (changes[STORAGE_KEYS.ACHIEVEMENTS]) {
+      state.achievements = changes[STORAGE_KEYS.ACHIEVEMENTS].newValue;
+      renderAchievementSummary();
     }
     if (changes[STORAGE_KEYS.WATCH_LOG]) {
       const next = changes[STORAGE_KEYS.WATCH_LOG].newValue;

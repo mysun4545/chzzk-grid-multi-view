@@ -65,7 +65,7 @@
             <input id="keyword-enabled" type="checkbox"><span aria-hidden="true"></span>
           </label>
         </div>
-        <p class="chzzk-grid-help">보고 있는 방송 채팅에 이 단어가 나오면 알려 줘요.</p>
+        <p class="chzzk-grid-help">보고 있는 방송 채팅(멀티뷰 포함)에 이 단어가 나오면 알려 줘요. 키워드는 이 컴퓨터에만 저장돼요.</p>
         <div id="keyword-chips" class="chzzk-grid-keyword-chips"></div>
         <form id="keyword-form" class="chzzk-grid-keyword-form" autocomplete="off">
           <input id="keyword-input" class="chzzk-grid-input" type="text" maxlength="20" placeholder="예: 합방, 이벤트, 내 닉네임">
@@ -78,6 +78,16 @@
 
       <section class="chzzk-grid-tool-card">
         <div class="chzzk-grid-tool-header">
+          <h2>채팅 투표 집계</h2>
+          <label class="chzzk-grid-switch" title="채팅 투표 집계 켜기 / 끄기">
+            <input id="vote-enabled" type="checkbox"><span aria-hidden="true"></span>
+          </label>
+        </div>
+        <p class="chzzk-grid-help">채팅에 1번 · 2번 같은 숫자가 쏟아지면 세어서 화면 위에 막대그래프로 보여 줘요. 한 사람은 한 표, 30초 조용하면 투표 끝.</p>
+      </section>
+
+      <section class="chzzk-grid-tool-card">
+        <div class="chzzk-grid-tool-header">
           <h2>시청 리포트</h2>
           <label class="chzzk-grid-switch" title="시청 기록 켜기 / 끄기">
             <input id="report-enabled" type="checkbox"><span aria-hidden="true"></span>
@@ -85,6 +95,7 @@
         </div>
         <p class="chzzk-grid-help">멀티뷰 본 시간을 1분 단위로 모아요. (최근 7일)</p>
         <div id="report-body"></div>
+        <p id="achievement-summary" class="chzzk-grid-achievement-summary"></p>
         <button type="button" class="chzzk-grid-panel-button" data-dashboard="report" title="새 탭에서 최근 9주 리포트를 봅니다">큰 화면으로 보기</button>
         <button id="report-reset" type="button" class="chzzk-grid-panel-button chzzk-grid-danger">시청 기록 초기화</button>
       </section>
@@ -105,8 +116,17 @@
         <fieldset>
           <legend>치지직 Open API</legend>
           <p class="chzzk-grid-help">
-            <a href="https://developers.chzzk.naver.com/" target="_blank" rel="noopener">치지직 개발자 센터</a>에서
-            애플리케이션을 등록하고 발급받은 Client ID / Secret을 넣어 주세요. 방송 상태(LIVE)와 채널 정보를 불러옵니다.
+            LIVE 표시 · 방송 제목 · 대시보드 라이브 목록 · 방송 알림에 필요해요. 무료예요.
+          </p>
+          <ol class="chzzk-grid-help chzzk-grid-key-steps">
+            <li><a href="https://developers.chzzk.naver.com/" target="_blank" rel="noopener">치지직 개발자 센터</a>에 네이버 아이디로 로그인</li>
+            <li>애플리케이션 등록 (이름에 chzzk · 치지직 · naver · 네이버는 못 넣어요)</li>
+            <li>등록한 애플리케이션 정보에서 Client ID · Client Secret 복사</li>
+            <li>아래 칸에 붙여 넣고 <b>저장</b> → <b>연결 테스트</b></li>
+          </ol>
+          <p class="chzzk-grid-help">
+            Client Secret은 비밀번호 같은 거라 다른 사람에게 보내지 마세요.
+            <a href="welcome.html#api-key" target="_blank" rel="noopener">자세한 안내</a>
           </p>
           <label>Client ID
             <input id="chzzk-client-id" class="chzzk-grid-input" type="text" spellcheck="false">
@@ -151,6 +171,7 @@
   </main>
 
   <script src="config.js"></script>
+  <script src="achievements.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

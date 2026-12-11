@@ -13,6 +13,8 @@
       <div class="chzzk-grid-panel-title-row">
         <h1 class="chzzk-grid-panel-title">치즈그리드 <span>대시보드</span></h1>
         <div class="chzzk-grid-dash-header-actions">
+          <button id="weather-chip" type="button" class="chzzk-grid-dash-weather" title="날씨 · 꾸미기 설정 열기" hidden></button>
+          <button id="decor-open" type="button" class="chzzk-grid-panel-button" title="배경 색을 바꾸거나 눈 내리기를 켜고 끕니다">꾸미기</button>
           <button id="backup-open" type="button" class="chzzk-grid-panel-button" title="기록을 파일로 저장하거나 불러옵니다">백업</button>
           <a class="chzzk-grid-panel-button chzzk-grid-dash-link-button" href="welcome.html" target="_blank" title="사용법 안내 페이지를 엽니다">사용법</a>
         </div>
@@ -87,6 +89,8 @@
     <!-- 시청 리포트 (최근 9주) -->
     <section id="report-view" class="chzzk-grid-dash-view" hidden>
       <div id="dash-report-body"></div>
+      <h2 class="chzzk-grid-dash-heading">업적 배지 <span id="achievement-count" class="chzzk-grid-dash-muted"></span></h2>
+      <div id="achievement-grid" class="chzzk-grid-dash-badges"></div>
     </section>
 
     <!-- 카테고리 탐색 -->
@@ -153,7 +157,48 @@
     </div>
   </dialog>
 
+  <!-- 꾸미기: 배경 색 · 눈 내리기 -->
+  <dialog id="decor-dialog" class="chzzk-grid-dash-lightbox chzzk-grid-dash-backup chzzk-grid-dash-decor" aria-label="대시보드 꾸미기">
+    <h2>꾸미기</h2>
+    <p class="chzzk-grid-dash-muted">이 컴퓨터의 대시보드에만 적용돼요.</p>
+    <section class="chzzk-grid-dash-backup-card">
+      <h3>배경 색</h3>
+      <div id="theme-presets" class="chzzk-grid-dash-swatches"></div>
+      <div class="chzzk-grid-dash-color-row">
+        <label class="chzzk-grid-dash-color-picker" title="팔레트에서 고르기">
+          <input id="theme-color" type="color" value="#0f1115" aria-label="팔레트에서 색 고르기">
+          <span>팔레트</span>
+        </label>
+        <input id="theme-hex" class="chzzk-grid-input" type="text" maxlength="7" spellcheck="false" placeholder="#0f1115" aria-label="색상 코드 입력">
+        <button id="theme-reset" type="button" class="chzzk-grid-panel-button">기본으로</button>
+      </div>
+      <p class="chzzk-grid-dash-muted">색상 코드는 #123456처럼 넣어요. 밝은 색을 고르면 글자는 알아서 진하게 바뀌어요.</p>
+    </section>
+    <section class="chzzk-grid-dash-backup-card">
+      <h3>눈 내리기</h3>
+      <label class="chzzk-grid-checkbox"><input type="radio" name="snow-mode" value="auto"> 날씨 따라 (눈 올 때만)</label>
+      <label class="chzzk-grid-checkbox"><input type="radio" name="snow-mode" value="on"> 항상 내리기</label>
+      <label class="chzzk-grid-checkbox"><input type="radio" name="snow-mode" value="off"> 끄기</label>
+      <h3 class="chzzk-grid-dash-decor-sub">날씨 볼 위치</h3>
+      <label class="chzzk-grid-checkbox"><input type="radio" name="location-mode" value="auto"> 내 위치 자동으로 (무료 · 크롬 위치 기능)</label>
+      <label class="chzzk-grid-checkbox"><input type="radio" name="location-mode" value="region"> 지역 직접 고르기</label>
+      <div id="region-row" class="chzzk-grid-dash-region-row">
+        <select id="region-sido" class="chzzk-grid-input" aria-label="시·도"></select>
+        <select id="region-sigun" class="chzzk-grid-input" aria-label="시·군"></select>
+      </div>
+      <p class="chzzk-grid-dash-muted">자동 위치를 못 받으면 위에서 고른 지역 날씨를 봐요.</p>
+      <p id="weather-status" class="chzzk-grid-status" role="status"></p>
+      <button id="weather-refresh" type="button" class="chzzk-grid-panel-button">날씨 다시 확인</button>
+    </section>
+    <div class="chzzk-grid-dash-lightbox-actions">
+      <button id="decor-close" type="button" class="chzzk-grid-panel-button">닫기</button>
+    </div>
+  </dialog>
+
   <div id="chart-tooltip" class="chzzk-grid-chart-tooltip" role="tooltip" hidden></div>
+  <script src="achievements.js"></script>
   <script src="dashboard.js"></script>
+  <script src="regions.js"></script>
+  <script src="dashboard-decor.js"></script>
 </body>
 </html>

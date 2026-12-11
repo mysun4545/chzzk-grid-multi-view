@@ -18,22 +18,33 @@
     "alarms",
     "notifications",
     "activeTab",
-    "scripting"
+    "scripting",
+    "geolocation"
   ],
   "host_permissions": [
     "https://chzzk.naver.com/*",
     "https://openapi.chzzk.naver.com/*",
     "https://api.chzzk.naver.com/*",
-    "https://generativelanguage.googleapis.com/*"
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.open-meteo.com/*"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://chzzk.naver.com/*"],
-      "js": ["float-panel.js", "content.js"],
-      "css": ["styles.css"],
+      "matches": [
+        "https://chzzk.naver.com/*"
+      ],
+      "js": [
+        "float-panel.js",
+        "live-preview.js",
+        "chat-vote.js",
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ],
       "all_frames": true,
       "run_at": "document_idle"
     }
@@ -52,8 +63,13 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["sidepanel.html", "icons/icon32.png"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "sidepanel.html",
+        "icons/icon32.png"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "commands": {

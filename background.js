@@ -12,6 +12,7 @@ try {
 } catch (error) {
   console.info('[치즈그리드] config.js가 없어 설정 화면의 값을 사용합니다.');
 }
+importScripts('achievements.js'); // 🏆 업적 목록 (대시보드 · 사이드 패널과 같이 씀)
 
 const OPEN_API_BASE = 'https://openapi.chzzk.naver.com';
 const WEB_API_BASE = 'https://api.chzzk.naver.com';
@@ -149,6 +150,8 @@ const MESSAGE_HANDLERS = {
   RESTORE_MULTIVIEW: (message) => restoreMultiview(message.channels),
   OPEN_TABS: (message) => openChannelTabs(message.channelIds),
   FETCH_LIVE_STATUS: (message) => fetchLiveStatus(message.channelIds, message.force),
+  FETCH_LIVE_PREVIEW: (message) => fetchLivePreview(message.channelId),
+  FETCH_WEATHER: (message) => fetchWeather(message.latitude, message.longitude),
   GENERATE_TAGS: (message) => generateTags(message.entryId),
   TEST_CONNECTIONS: () => testConnections(),
   SAVE_THUMBNAIL: (message) => saveHistoryThumbnail(message.channelIds, message.dataUrl),
@@ -294,8 +297,9 @@ async function upsertHistory(rawChannels, layout) {
   } else {
     history.push(createHistoryEntry(channels, layout, comboKey, now));
   }
-  await saveHistory(pruneHistory(history));
-  return { ok: true };
+  const saved = pruneHistory(history);
+  await saveHistory(saved);
+  return { ok: true, unlocked: await updateHistoryAchievements(saved) };
 }
 
 /** 대시보드에서 고른 조합을 이름과 함께 즐겨찾기로 저장합니다. (같은 조합이 있으면 이름·순서만 바꿈) */
@@ -311,8 +315,9 @@ async function saveFavoriteCombo(rawChannels, rawTitle) {
   } else {
     history.push({ ...createHistoryEntry(channels, '', comboKey, Date.now()), favorite: true, title, viewCount: 0 });
   }
-  await saveHistory(pruneHistory(history));
-  return { ok: true, updated: Boolean(existing) };
+  const saved = pruneHistory(history);
+  await saveHistory(saved);
+  return { ok: true, updated: Boolean(existing), unlocked: await updateHistoryAchievements(saved) };
 }
 
 /** 📸 인증샷 썸네일을 같은 채널 조합의 히스토리 항목에 저장합니다. */
@@ -457,7 +462,8 @@ async function recordWatchMinute(rawChannels) {
   log.days[dayKey] = day;
   pruneWatchLog(log, now);
   await chrome.storage.local.set({ [WATCH_LOG_KEY]: log });
-  return { ok: true };
+  const unlocked = await updateAchievements((record) => applyWatchAchievementStats(record, channels, log, now));
+  return { ok: true, unlocked };
 }
 
 /** 하루 기록에 조합·채널별 1분을 더합니다. */
@@ -476,6 +482,95 @@ function pruneWatchLog(log, now) {
   const oldest = toDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - WATCH_LOG_KEEP_DAYS));
   Object.keys(log.days).forEach((key) => {
     if (key < oldest) delete log.days[key];
+  });
+}
+
+/* ---------------------------------------------------------
+ * 🏆 시청 업적 배지 (목록은 achievements.js)
+ * --------------------------------------------------------- */
+
+/** 업적 숫자를 고치고(update), 새로 달성한 업적을 기록해 돌려줍니다. → [{ id, name, desc }] */
+async function updateAchievements(update) {
+  try {
+    const data = await chrome.storage.local.get(ACHIEVEMENT_STORAGE_KEY);
+    const record = normalizeAchievementRecord(data[ACHIEVEMENT_STORAGE_KEY]);
+    update(record);
+    const fresh = findNewAchievements(record);
+    fresh.forEach((achievement) => { record.unlocked[achievement.id] = Date.now(); });
+    await chrome.storage.local.set({ [ACHIEVEMENT_STORAGE_KEY]: record });
+    return fresh.map(({ id, name, desc }) => ({ id, name, desc }));
+  } catch (error) {
+    console.warn('[치즈그리드] 업적을 저장하지 못했습니다:', error.message);
+    return [];
+  }
+}
+
+/** 숫자를 더 큰 값으로만 올립니다. (기록을 지워도 업적 진행이 줄지 않게) */
+function raiseStat(stats, name, value) {
+  stats[name] = Math.max(Number(stats[name]) || 0, Number(value) || 0);
+}
+
+function addStat(stats, name, value = 1) {
+  stats[name] = (Number(stats[name]) || 0) + value;
+}
+
+/** 처음 한 번: 업적 기능 전에 쌓인 시청 기록(최근 60일)으로 시작 숫자를 채웁니다. */
+function seedWatchStats(stats, log) {
+  const days = Object.values(log.days);
+  const sumHours = (from, to) => days.reduce((sum, day) => sum + (day.hours || []).slice(from, to).reduce((a, b) => a + b, 0), 0);
+  stats.totalMinutes = days.reduce((sum, day) => sum + (day.minutes || 0), 0);
+  stats.nightMinutes = sumHours(2, 5);
+  stats.morningMinutes = sumHours(6, 9);
+  stats.bestDayMinutes = Math.max(0, ...days.map((day) => day.minutes || 0));
+}
+
+/** 오늘부터 거꾸로 며칠 연속으로 봤는지 셉니다. */
+function countWatchStreak(log, now) {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let streak = 0;
+  while (log.days[toDayKey(date)]) {
+    streak += 1;
+    date.setDate(date.getDate() - 1);
+  }
+  return streak;
+}
+
+function sumChannelMinutes(log, channelId) {
+  return Object.values(log.days).reduce((sum, day) => sum + (day.channels?.[channelId]?.minutes || 0), 0);
+}
+
+/** 1분 시청마다 업적 숫자를 올립니다. */
+function applyWatchAchievementStats(record, channels, log, now) {
+  const { stats } = record;
+  const hour = now.getHours();
+  if (stats.totalMinutes === undefined) {
+    seedWatchStats(stats, log); // 이번 1분도 이미 기록에 들어 있음
+  } else {
+    addStat(stats, 'totalMinutes');
+    if (hour >= 2 && hour < 5) addStat(stats, 'nightMinutes');
+    if (hour >= 6 && hour < 9) addStat(stats, 'morningMinutes');
+  }
+  raiseStat(stats, 'maxSplit', channels.length);
+  raiseStat(stats, 'bestDayMinutes', log.days[toDayKey(now)]?.minutes || 0);
+  raiseStat(stats, 'bestStreak', countWatchStreak(log, now));
+  channels.forEach((channel) => {
+    if (record.channelIds.length < 500 && !record.channelIds.includes(channel.id)) record.channelIds.push(channel.id);
+  });
+  raiseStat(stats, 'channelCount', record.channelIds.length);
+  raiseStat(stats, 'bestChannelMinutes', Math.max(0, ...channels.map((channel) => sumChannelMinutes(log, channel.id))));
+}
+
+// 사이드 패널에서 별(즐겨찾기)을 누르는 등 히스토리가 직접 바뀌어도 업적을 확인합니다.
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  const next = changes[STORAGE_KEYS.HISTORY]?.newValue;
+  if (areaName === 'local' && Array.isArray(next)) updateHistoryAchievements(next);
+});
+
+/** 히스토리가 바뀌면 조합 수 · 즐겨찾기 수 업적을 확인합니다. */
+function updateHistoryAchievements(history) {
+  return updateAchievements((record) => {
+    raiseStat(record.stats, 'comboCount', history.length);
+    raiseStat(record.stats, 'favoriteCount', history.filter((entry) => entry.favorite).length);
   });
 }
 
@@ -505,8 +600,10 @@ async function saveHighlight(raw) {
   if (!highlight) return { ok: false, error: '하이라이트 형식이 이상해요' };
   const data = await chrome.storage.local.get(HIGHLIGHTS_KEY);
   const list = Array.isArray(data[HIGHLIGHTS_KEY]) ? data[HIGHLIGHTS_KEY] : [];
-  await chrome.storage.local.set({ [HIGHLIGHTS_KEY]: [highlight, ...list].slice(0, MAX_HIGHLIGHTS) });
-  return { ok: true };
+  const next = [highlight, ...list].slice(0, MAX_HIGHLIGHTS);
+  await chrome.storage.local.set({ [HIGHLIGHTS_KEY]: next });
+  const unlocked = await updateAchievements((record) => raiseStat(record.stats, 'highlightCount', next.length));
+  return { ok: true, unlocked };
 }
 
 /** 최신순 정렬 후, 즐겨찾기를 제외한 기록을 최대 개수로 제한합니다. */
@@ -791,6 +888,99 @@ async function fetchWebLiveStatus(channelId) {
     category: content.liveCategoryValue || '',
     openedAt: parseOpenDate(content.openDate),
   };
+}
+
+/** 방송 미리보기(썸네일 · 제목)를 가져옵니다. 치지직 웹 공개 엔드포인트 사용 (비공식) */
+async function fetchLivePreview(channelId) {
+  const id = String(channelId || '').toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(id)) return { ok: false, error: '채널 ID가 이상해요' };
+  try {
+    const response = await fetch(`${WEB_API_BASE}/service/v3/channels/${id}/live-detail`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const content = (await response.json()).content || {};
+    if (content.status !== 'OPEN') return { ok: true, live: false };
+    const image = String(content.liveImageUrl || '').replace('{type}', '480');
+    const profile = String(content.channel?.channelImageUrl || '');
+    return {
+      ok: true,
+      live: true,
+      image: image.startsWith('https://') ? image : '',
+      name: content.channel?.channelName || '',
+      profile: profile.startsWith('https://') ? profile : '',
+      stream: await pickPreviewStream(content.livePlaybackJson),
+      adult: Boolean(content.adult),
+      title: content.liveTitle || '',
+      viewers: content.concurrentUserCount || 0,
+      category: content.liveCategoryValue || '',
+    };
+  } catch (error) {
+    return { ok: false, error: `미리보기를 못 불러왔어요 (${error.message})` };
+  }
+}
+
+const PREVIEW_STREAM_HEIGHTS = [360, 480, 144]; // 미리보기는 작은 화면이라 가벼운 화질부터
+
+/**
+ * 미리보기용 방송 영상 주소(HLS)를 고릅니다. (비공식 · 치지직 플레이어를 거치지 않아 광고 없음)
+ * 방송 정보의 livePlaybackJson → 화질 목록(m3u8)에서 360p 주소를 찾습니다. 못 찾으면 빈 문자열.
+ */
+async function pickPreviewStream(playbackJson) {
+  try {
+    const media = JSON.parse(playbackJson || '{}').media || [];
+    const hls = media.find((item) => item.mediaId === 'HLS') || media.find((item) => item.protocol === 'HLS');
+    if (!hls?.path?.startsWith('https://')) return '';
+    const response = await fetch(hls.path);
+    if (!response.ok) return hls.path;
+    return pickStreamVariant(await response.text(), hls.path) || hls.path;
+  } catch (error) {
+    return '';
+  }
+}
+
+/** 화질 목록(m3u8)에서 원하는 높이의 화질 주소를 찾아 전체 주소로 바꿉니다. */
+function pickStreamVariant(playlist, baseUrl) {
+  const lines = playlist.split('\n').map((line) => line.trim());
+  const variants = [];
+  lines.forEach((line, index) => {
+    const height = Number(line.match(/^#EXT-X-STREAM-INF:.*RESOLUTION=\d+x(\d+)/)?.[1]);
+    const uri = lines[index + 1];
+    if (height && uri && !uri.startsWith('#')) variants.push({ height, uri });
+  });
+  const picked = PREVIEW_STREAM_HEIGHTS.map((height) => variants.find((item) => item.height === height)).find(Boolean);
+  if (!picked) return '';
+  const url = new URL(picked.uri, baseUrl).href;
+  return url.startsWith('https://') ? url : '';
+}
+
+/* ---------------------------------------------------------
+ * 날씨 (Open-Meteo · 무료 · 키 없음) → 대시보드 눈 내리기
+ * --------------------------------------------------------- */
+
+const WEATHER_API_BASE = 'https://api.open-meteo.com/v1/forecast';
+const SNOW_WEATHER_CODES = [71, 73, 75, 77, 85, 86]; // 세계기상기구(WMO) 날씨 코드: 눈 · 싸락눈 · 소낙눈
+
+/** 위도·경도로 지금 날씨를 가져와 눈이 오는지 알려 줍니다. */
+async function fetchWeather(latitude, longitude) {
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    return { ok: false, error: '위치 값이 이상해요' };
+  }
+  try {
+    const query = `latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,weather_code,snowfall&timezone=Asia%2FSeoul`;
+    const response = await fetch(`${WEATHER_API_BASE}?${query}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const current = (await response.json()).current || {};
+    const code = Number(current.weather_code);
+    return {
+      ok: true,
+      code,
+      temperature: Number(current.temperature_2m),
+      snowing: SNOW_WEATHER_CODES.includes(code) || Number(current.snowfall) > 0,
+    };
+  } catch (error) {
+    return { ok: false, error: `날씨 정보를 불러올 수 없어요 (${error.message})` };
+  }
 }
 
 /** 세션 저장소에서 유효한(1분 이내) 방송 상태 캐시를 읽습니다. */
@@ -1256,10 +1446,37 @@ async function openChannelFromNotification(notificationId) {
 
 /** 저장된 기록을 백업 객체로 만듭니다. */
 async function exportBackup(includeHighlights = true) {
-  const keys = [STORAGE_KEYS.HISTORY, WATCH_LOG_KEY, WATCH_REPORT_KEY, KEYWORD_STORAGE_KEY, CHANNEL_ALERTS_KEY, ...Object.keys(BACKUP_PREFERENCES)];
+  const keys = [STORAGE_KEYS.HISTORY, WATCH_LOG_KEY, WATCH_REPORT_KEY, KEYWORD_STORAGE_KEY, CHANNEL_ALERTS_KEY, ACHIEVEMENT_STORAGE_KEY, ...Object.keys(BACKUP_PREFERENCES)];
   if (includeHighlights) keys.push(HIGHLIGHTS_KEY);
   const data = await chrome.storage.local.get(keys);
   return { ok: true, backup: { app: BACKUP_APP_ID, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data } };
+}
+
+/** 🏆 백업 속 업적 기록을 검증합니다. (아는 업적 · 숫자 · 채널 ID만 남김) */
+function sanitizeAchievementBackup(raw) {
+  const record = normalizeAchievementRecord(raw);
+  const metrics = new Set(ACHIEVEMENTS.map((achievement) => achievement.metric));
+  const stats = {};
+  Object.entries(record.stats).forEach(([name, value]) => {
+    if (metrics.has(name)) stats[name] = Math.min(toCount(value), 10 ** 7);
+  });
+  const unlocked = {};
+  ACHIEVEMENTS.forEach(({ id }) => {
+    if (toCount(record.unlocked[id])) unlocked[id] = toCount(record.unlocked[id]);
+  });
+  const channelIds = record.channelIds.filter((value) => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value));
+  return { stats, unlocked, channelIds: [...new Set(channelIds)].slice(0, 500) };
+}
+
+/** 업적 합치기: 숫자는 큰 쪽, 달성 날짜는 먼저 달성한 쪽, 본 채널은 합침 */
+function mergeAchievementBackup(currentRaw, incoming) {
+  const current = normalizeAchievementRecord(currentRaw);
+  const stats = { ...current.stats };
+  Object.entries(incoming.stats).forEach(([name, value]) => raiseStat(stats, name, value));
+  const unlocked = { ...incoming.unlocked, ...current.unlocked };
+  Object.entries(incoming.unlocked).forEach(([id, at]) => { unlocked[id] = Math.min(unlocked[id], at); });
+  const channelIds = [...new Set([...current.channelIds, ...incoming.channelIds])].slice(0, 500);
+  return { stats: { ...stats, channelCount: Math.max(stats.channelCount || 0, channelIds.length) }, unlocked, channelIds };
 }
 
 /** 백업 파일을 검증해 지금 기록에 합치거나(merge) 바꿉니다(replace). */
@@ -1293,6 +1510,7 @@ function sanitizeBackupData(data) {
   if (typeof data.watchReport?.enabled === 'boolean') result[WATCH_REPORT_KEY] = { enabled: data.watchReport.enabled };
   if (data.keywordAlert && typeof data.keywordAlert === 'object') result[KEYWORD_STORAGE_KEY] = sanitizeKeywordAlert(data.keywordAlert);
   if (data.channelAlerts && typeof data.channelAlerts === 'object') result[CHANNEL_ALERTS_KEY] = sanitizeChannelAlerts(data.channelAlerts);
+  if (data.achievements && typeof data.achievements === 'object') result[ACHIEVEMENT_STORAGE_KEY] = sanitizeAchievementBackup(data.achievements);
   Object.entries(BACKUP_PREFERENCES).forEach(([key, isValid]) => {
     if (isValid(data[key])) result[key] = data[key];
   });
@@ -1392,6 +1610,7 @@ function mergeBackupData(current, incoming) {
     const words = [...(current[KEYWORD_STORAGE_KEY].keywords || []), ...incoming[KEYWORD_STORAGE_KEY].keywords];
     merged[KEYWORD_STORAGE_KEY] = { ...incoming[KEYWORD_STORAGE_KEY], ...current[KEYWORD_STORAGE_KEY], keywords: [...new Set(words)].slice(0, 20) };
   }
+  if (incoming[ACHIEVEMENT_STORAGE_KEY]) merged[ACHIEVEMENT_STORAGE_KEY] = mergeAchievementBackup(current[ACHIEVEMENT_STORAGE_KEY], incoming[ACHIEVEMENT_STORAGE_KEY]);
   if (incoming[CHANNEL_ALERTS_KEY]) merged[CHANNEL_ALERTS_KEY] = { ...incoming[CHANNEL_ALERTS_KEY], ...(current[CHANNEL_ALERTS_KEY] || {}) };
   [WATCH_REPORT_KEY, ...Object.keys(BACKUP_PREFERENCES)].forEach((key) => {
     if (current[key] !== undefined && incoming[key] !== undefined) merged[key] = current[key];

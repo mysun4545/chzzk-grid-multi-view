@@ -7,7 +7,10 @@
  * - 라이브·카테고리는 background.js가 치지직 Open API로 불러옵니다
  * ========================================================= */
 
-const STORAGE_KEYS = { HISTORY: 'history', HIGHLIGHTS: 'highlights', REPORT: 'watchReport', WATCH_LOG: 'watchLog', ALERTS: 'channelAlerts' };
+const STORAGE_KEYS = {
+  HISTORY: 'history', HIGHLIGHTS: 'highlights', REPORT: 'watchReport', WATCH_LOG: 'watchLog', ALERTS: 'channelAlerts',
+  ACHIEVEMENTS: 'achievements',
+};
 const RECOMMEND_DAYS = 30;
 const MAX_RECOMMEND_CHANNELS = 4;
 const MAX_BACKUP_FILE_BYTES = 30 * 1024 * 1024;
@@ -38,7 +41,7 @@ const state = {
   tab: 'live', history: [], highlights: [], watchLog: { days: {} }, reportEnabled: true,
   lives: [], livesFetchedAt: 0, liveError: '', loadingLives: false, liveQuery: '', topLimit: TOP_LIVE_PAGE_SIZE,
   selected: new Map(), galleryFilter: 'all', galleryItems: [], lightboxIndex: -1, channelAlerts: {},
-  category: null, categoryResults: [], dragId: '',
+  category: null, categoryResults: [], dragId: '', achievements: null,
 };
 
 /* ---------------------------------------------------------
@@ -146,6 +149,7 @@ async function loadLocalData() {
     state.reportEnabled = data[STORAGE_KEYS.REPORT]?.enabled !== false;
     const alerts = data[STORAGE_KEYS.ALERTS];
     state.channelAlerts = alerts && typeof alerts === 'object' ? alerts : {};
+    state.achievements = normalizeAchievementRecord(data[STORAGE_KEYS.ACHIEVEMENTS]);
   } catch (error) {
     setMessage('기록을 못 불러왔어요', 'error');
   }
@@ -978,6 +982,50 @@ function renderReport() {
   body.replaceChildren(createLongStats(report), columns);
 }
 
+/* ---------- 🏆 업적 배지 (목록은 achievements.js, 숫자는 background.js가 쌓음) ---------- */
+
+/** 업적 숫자 + 지금 기록에서 바로 셀 수 있는 숫자(조합 · 즐겨찾기 · 하이라이트) 중 큰 값 */
+function getAchievementStats() {
+  const stats = { ...(state.achievements?.stats || {}) };
+  const raise = (name, value) => { stats[name] = Math.max(Number(stats[name]) || 0, value); };
+  raise('comboCount', state.history.length);
+  raise('favoriteCount', state.history.filter((entry) => entry.favorite).length);
+  raise('highlightCount', state.highlights.length);
+  return stats;
+}
+
+function renderAchievements() {
+  const grid = $('achievement-grid');
+  if (!grid || typeof ACHIEVEMENTS === 'undefined') return;
+  const stats = getAchievementStats();
+  const unlocked = state.achievements?.unlocked || {};
+  const sorted = [...ACHIEVEMENTS].sort((a, b) => (unlocked[b.id] ? 1 : 0) - (unlocked[a.id] ? 1 : 0));
+  grid.replaceChildren(...sorted.map((achievement) => createBadgeCard(achievement, stats, unlocked[achievement.id])));
+  const count = ACHIEVEMENTS.filter((achievement) => unlocked[achievement.id]).length;
+  $('achievement-count').textContent = `${count} / ${ACHIEVEMENTS.length}개 달성`;
+}
+
+function createBadgeCard(achievement, stats, unlockedAt) {
+  const card = createElement('article', `chzzk-grid-dash-badge${unlockedAt ? ' chzzk-grid-dash-badge-done' : ''}`);
+  const medal = createElement('span', 'chzzk-grid-dash-badge-medal', achievement.glyph);
+  medal.dataset.length = String(Math.min(achievement.glyph.length, 4));
+  const info = createElement('div', 'chzzk-grid-dash-badge-info');
+  info.append(createElement('strong', '', achievement.name), createElement('span', 'chzzk-grid-dash-muted', achievement.desc));
+  if (unlockedAt) {
+    info.append(createElement('span', 'chzzk-grid-dash-badge-date', `${DAY_FORMATTER.format(new Date(unlockedAt))} 달성`));
+  } else {
+    const value = getAchievementValue(stats, achievement);
+    const track = createElement('span', 'chzzk-grid-dash-badge-track');
+    const bar = createElement('span', 'chzzk-grid-dash-badge-bar');
+    bar.style.width = `${Math.min(100, Math.round((value / achievement.goal) * 100))}%`;
+    track.append(bar);
+    info.append(track, createElement('span', 'chzzk-grid-dash-badge-progress', formatAchievementProgress(achievement, value)));
+  }
+  card.append(medal, info);
+  card.title = unlockedAt ? `${achievement.name} — 달성!` : `${achievement.name} — ${achievement.desc}`;
+  return card;
+}
+
 /** 제목 + 설명으로 된 빈 상태 블록 */
 function createEmptyBlock(title, text) {
   const block = createElement('div', 'chzzk-grid-dash-empty');
@@ -1291,11 +1339,17 @@ function watchStorage() {
       const next = changes[STORAGE_KEYS.HISTORY].newValue;
       state.history = Array.isArray(next) ? next : [];
       renderLiveTab();
+      renderAchievements();
     }
     if (changes[STORAGE_KEYS.HIGHLIGHTS]) {
       const next = changes[STORAGE_KEYS.HIGHLIGHTS].newValue;
       state.highlights = Array.isArray(next) ? next : [];
       renderGallery();
+      renderAchievements();
+    }
+    if (changes[STORAGE_KEYS.ACHIEVEMENTS]) {
+      state.achievements = normalizeAchievementRecord(changes[STORAGE_KEYS.ACHIEVEMENTS].newValue);
+      renderAchievements();
     }
     if (changes[STORAGE_KEYS.WATCH_LOG] || changes[STORAGE_KEYS.REPORT]) {
       loadLocalData().then(renderReport);
@@ -1311,6 +1365,7 @@ async function init() {
   await loadLocalData();
   renderGallery();
   renderReport();
+  renderAchievements();
   renderLiveTab();
   renderExploreTab();
   await loadLives(false);

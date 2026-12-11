@@ -11,6 +11,7 @@ const CHANNEL_PATH_PATTERN = /\/(?:live\/)?([0-9a-f]{32})(?:[/?#]|$)/i;
 const CHANNEL_ID_PATTERN = /^[0-9a-f]{32}$/i;
 const MAX_GRID_CHANNELS = 6;
 const CELL_FRAME_NAME = 'chzzk-grid-cell';
+const PREVIEW_FRAME_NAME = 'chzzk-grid-preview'; // 팔로잉 목록 영상 미리보기 (live-preview.js)
 const CHAT_FRAME_NAME = 'chzzk-grid-chat';
 const DRAG_DATA_TYPE = 'application/x-chzzk-grid';
 const MESSAGE_SOURCE = 'chzzk-grid';
@@ -149,7 +150,7 @@ function isValidChannel(channel) {
   return Boolean(channel && typeof channel.id === 'string' && CHANNEL_ID_PATTERN.test(channel.id));
 }
 
-/** 화면에서 가장 크게 보이는 <video> 요소를 찾습니다. */
+/** 화면에서 가장 크게 보이는 <video> 요소를 찾습니다. (플레이어 영역을 찾을 때 사용) */
 function findMainVideo() {
   let best = null;
   let bestArea = -1;
@@ -162,6 +163,17 @@ function findMainVideo() {
     }
   });
   return best;
+}
+
+/**
+ * 실제 방송 화면이 나오는 <video>를 찾습니다. (소리 · 재생 · 인증샷에 사용)
+ * 치지직 방송 페이지에는 크기가 같은 빈 <video>가 여러 개 있어서(실제 측정: 4개 중 마지막만 재생),
+ * 화면 데이터가 있는 영상을 고르고, 없으면 가장 큰 영상을 돌려줍니다.
+ * 플레이어 영역 찾기에는 쓰지 않습니다. (불러오는 중 잠깐 생기는 영상을 잡으면 플레이어가 사라짐)
+ */
+function findActiveVideo() {
+  const videos = [...document.querySelectorAll('video')].filter((video) => video.readyState >= 2);
+  return videos.find((video) => !video.paused) || videos[0] || findMainVideo();
 }
 
 /** 비디오와 거의 같은 크기를 가진 가장 바깥쪽 부모(플레이어 영역)를 찾습니다. */
@@ -214,9 +226,9 @@ const cellState = {
   muted: true, ducked: false, container: null, video: null, reportedName: '', savedVolume: null, duckedVolume: null,
 };
 
-/** 현재 문서가 치즈그리드가 만든 멀티뷰 셀(iframe)인지 확인합니다. */
+/** 현재 문서가 치즈그리드가 만든 멀티뷰 셀(iframe) 또는 영상 미리보기인지 확인합니다. */
 function isGridCellFrame() {
-  return window.top !== window && window.name === CELL_FRAME_NAME;
+  return window.top !== window && [CELL_FRAME_NAME, PREVIEW_FRAME_NAME].includes(window.name);
 }
 
 /** 셀 모드 초기화: 플레이어만 남기기 + 부모 페이지와 음소거 상태 통신 */
@@ -229,9 +241,26 @@ function initCellMode() {
   const tick = () => {
     applyCellLayout();
     reportCellName();
+    keepPreviewPlaying();
   };
   setInterval(tick, CELL_LAYOUT_INTERVAL_MS);
   tick();
+}
+
+/**
+ * [영상 미리보기] 멈춰 있으면 소리 끈 채로 재생합니다.
+ * 치지직 플레이어는 소리 켠 자동 재생을 시도하는데, 크롬이 컴퓨터마다(사이트 시청 기록에 따라) 막을 수 있어서
+ * 소리 끈 재생(크롬이 항상 허용)으로 다시 시작해 줍니다. 미리보기는 사용자가 직접 멈출 수 없어서 항상 재생 유지
+ */
+function keepPreviewPlaying() {
+  if (window.name !== PREVIEW_FRAME_NAME) return;
+  const video = findActiveVideo();
+  if (!video || !video.paused || video.readyState < 2) return;
+  video.play().catch(() => {
+    video.muted = true;
+    cellState.muted = true;
+    video.play().catch(() => {});
+  });
 }
 
 /** 이 셀 방송의 채널 닉네임(탭 제목에서 추출)을 부모 페이지에 알립니다. (바뀔 때만 전송) */
@@ -254,7 +283,7 @@ function handleCellMessage(event) {
   if (data.type !== 'SET_MUTED') return;
   cellState.muted = Boolean(data.muted);
   cellState.ducked = Boolean(data.ducked);
-  applyCellMute(findMainVideo());
+  applyCellMute(findActiveVideo());
 }
 
 /** 플레이어 영역만 남기고 나머지 페이지 요소를 숨깁니다. */
@@ -268,10 +297,11 @@ function applyCellLayout() {
     markCellPath(cellState.container, video);
   }
   isolateCellPlayer(cellState.container);
-  if (cellState.video !== video) {
-    // 새 비디오가 나타났을 때 한 번만 음소거 상태를 적용합니다. (사용자 조작을 덮어쓰지 않음)
-    cellState.video = video;
-    applyCellMute(video);
+  const active = findActiveVideo();
+  if (cellState.video !== active) {
+    // 실제 방송 영상이 새로 나타났을 때 한 번만 음소거 상태를 적용합니다. (사용자 조작을 덮어쓰지 않음)
+    cellState.video = active;
+    applyCellMute(active);
   }
 }
 
@@ -352,7 +382,7 @@ function forwardCellKey(event) {
 
 /** 지금 재생 중인 영상 한 장면을 JPEG로 찍어 반환합니다. (찍을 수 없으면 null) */
 function captureVideoFrame(maxWidth) {
-  const video = findMainVideo();
+  const video = findActiveVideo();
   if (!video || !video.videoWidth || !video.videoHeight) return null;
   const scale = Math.min(1, (Number(maxWidth) || video.videoWidth) / video.videoWidth);
   const canvas = document.createElement('canvas');
@@ -395,6 +425,7 @@ function initChatWatcher(kind) {
   Object.assign(chatWatchState, { channelId, kind });
   setInterval(reportChatSample, CHAT_SAMPLE_INTERVAL_MS);
   loadKeywordSettings();
+  loadVoteSettings();
 }
 
 /** 키워드 알림 설정을 불러오고, 사이드 패널에서 바뀌면 바로 반영합니다. */
@@ -425,11 +456,39 @@ function checkKeywords(text) {
   const lower = text.toLowerCase();
   const keyword = chatWatchState.keywords.find((item) => lower.includes(item));
   if (!keyword) return;
-  const message = {
-    source: MESSAGE_SOURCE, type: 'KEYWORD_HIT', channelId: chatWatchState.channelId, keyword,
-    text: text.replace(/\s+/g, ' ').trim().slice(0, 80),
-  };
+  const cleaned = text.replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (chatWatchState.kind === 'page') {
+    handlePageKeywordHit(keyword, cleaned); // 방송 하나 볼 때: 이 페이지에서 바로 알림
+    return;
+  }
+  const message = { source: MESSAGE_SOURCE, type: 'KEYWORD_HIT', channelId: chatWatchState.channelId, keyword, text: cleaned };
   window.top.postMessage(message, CHZZK_ORIGIN);
+}
+
+/** [방송 하나 볼 때] 이 방송 채팅 감시를 시작합니다. (멀티뷰 칸 · 채팅 iframe이 아닌 일반 방송 페이지) */
+function initPageKeywordWatcher() {
+  chatWatchState.kind = 'page';
+  loadKeywordSettings();
+  loadVoteSettings();
+  setInterval(watchPageChat, CHAT_SAMPLE_INTERVAL_MS);
+}
+
+/**
+ * 2초마다: 방송 페이지면 채팅 목록에 감시를 붙이고, 다른 방송으로 옮기면(새로고침 없는 이동) 새로 붙입니다.
+ * 키워드 알림 · 투표 집계가 모두 꺼져 있거나 멀티뷰가 열려 있으면 쉽니다. (멀티뷰는 칸들이 감시 → 같은 채팅 두 번 알림 방지)
+ */
+function watchPageChat() {
+  const channelId = location.pathname.startsWith('/live/') ? extractChannelId(location.pathname) : null;
+  const watching = chatWatchState.keywords.length || voteState.enabled; // 키워드 알림 또는 투표 집계
+  const active = Boolean(channelId && watching && !gridState.overlay);
+  if (!active || channelId !== chatWatchState.channelId) {
+    chatWatchState.observer?.disconnect();
+    chatWatchState.list = null;
+    chatWatchState.channelId = active ? channelId : null;
+  }
+  chatWatchState.count = 0;
+  chatWatchState.reactions = 0;
+  if (active) attachChatObserver();
 }
 
 /** 페이지에서 채팅 목록 요소를 찾습니다. (치지직 구조가 바뀌어도 null이면 조용히 넘어감) */
@@ -466,6 +525,7 @@ function countChatMutations(records) {
       chatWatchState.count += 1;
       if (REACTION_PATTERN.test(text)) chatWatchState.reactions += 1;
       checkKeywords(text);
+      checkChatVote(node); // 🗳️ 채팅 투표 집계 (chat-vote.js)
     });
   });
 }
@@ -1271,6 +1331,10 @@ function handleCellFrameMessage(event) {
     handleKeywordHit(data);
     return;
   }
+  if (data.type === 'VOTE_HIT') {
+    handleVoteHit(data);
+    return;
+  }
   const channelId = findChannelIdByFrame(event.source);
   if (!channelId) return;
   if (data.type === 'CELL_READY') postMuteState(gridState.cells.get(channelId), channelId);
@@ -1529,6 +1593,7 @@ async function saveHighlight(channelId, reason) {
   if (!dataUrl) return;
   const highlight = { channelId, channelName: channel.name, reason, dataUrl, at: Date.now() };
   const response = await sendToBackground({ type: 'SAVE_HIGHLIGHT', highlight });
+  announceAchievements(response);
   const badge = cell.querySelector('.chzzk-grid-hype-badge');
   if (response?.ok && badge && cell.classList.contains('chzzk-grid-cell-hype')) badge.textContent += ' · 저장됨';
 }
@@ -1747,6 +1812,18 @@ function handleKeywordHit(data) {
   sendToBackground({ type: 'KEYWORD_NOTIFY', channelName: name, keyword, text });
 }
 
+/** [방송 하나 볼 때] 키워드를 화면 안내 + (설정 시) 윈도우 알림으로 알립니다. 같은 방송 · 키워드는 15초에 한 번만 */
+function handlePageKeywordHit(keyword, text) {
+  if (gridState.overlay) return;
+  const key = `page:${chatWatchState.channelId}:${keyword}`;
+  const now = Date.now();
+  if (now - (keywordState.lastAt.get(key) || 0) < KEYWORD_COOLDOWN_MS) return;
+  keywordState.lastAt.set(key, now);
+  const name = getChannelNameFromTitle() || '이 방송';
+  showToast(`${name} 채팅에 '${keyword}' · ${text}`);
+  sendToBackground({ type: 'KEYWORD_NOTIFY', channelName: name, keyword, text });
+}
+
 /** 키워드 알림 기록을 정리합니다. (멀티뷰를 닫을 때) */
 function clearKeywordState() {
   keywordState.timers.forEach((timer) => clearTimeout(timer));
@@ -1761,7 +1838,35 @@ function clearKeywordState() {
 /** 지금 보고 있는 조합으로 1분 시청을 기록합니다. */
 function sendWatchTick() {
   if (!gridState.channels.length) return;
-  sendToBackground({ type: 'WATCH_TICK', channels: gridState.channels });
+  sendToBackground({ type: 'WATCH_TICK', channels: gridState.channels }).then(announceAchievements);
+}
+
+const ACHIEVEMENT_TOAST_MS = 5000;
+
+/** 🏆 백그라운드가 알려 준 새 업적을 화면 아래에 하나씩 띄웁니다. */
+function announceAchievements(response) {
+  const unlocked = Array.isArray(response?.unlocked) ? response.unlocked.slice(0, 3) : [];
+  unlocked.forEach((achievement, index) => {
+    setTimeout(() => showAchievementToast(achievement), index * (ACHIEVEMENT_TOAST_MS + 300));
+  });
+}
+
+function showAchievementToast(achievement) {
+  if (!document.body || !achievement?.name) return;
+  const toast = document.createElement('div');
+  toast.className = 'chzzk-grid-achievement-toast';
+  toast.setAttribute('role', 'status');
+  const label = document.createElement('span');
+  label.className = 'chzzk-grid-achievement-label';
+  label.textContent = '업적 달성';
+  const name = document.createElement('strong');
+  name.textContent = String(achievement.name).slice(0, 30);
+  const desc = document.createElement('span');
+  desc.className = 'chzzk-grid-achievement-desc';
+  desc.textContent = String(achievement.desc || '').slice(0, 60);
+  toast.append(label, name, desc);
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), ACHIEVEMENT_TOAST_MS);
 }
 
 /* ---------------------------------------------------------
@@ -2306,7 +2411,9 @@ function saveHistoryNow() {
   gridState.saveTimer = null;
   const channels = gridState.channels;
   if (channels.length < 2) return Promise.resolve(null);
-  return sendToBackground({ type: 'SAVE_HISTORY', channels, layout: `${channels.length}분할` });
+  const saving = sendToBackground({ type: 'SAVE_HISTORY', channels, layout: `${channels.length}분할` });
+  saving.then(announceAchievements);
+  return saving;
 }
 
 /* ---------------------------------------------------------
@@ -2339,6 +2446,7 @@ async function initTopPage() {
   document.addEventListener('click', handleOutsideMenuClick);
   window.addEventListener('hashchange', openFromShareLink);
   chrome.runtime.onMessage.addListener(handleRuntimeMessage);
+  initPageKeywordWatcher(); // 🗣️ 방송 하나 볼 때도 키워드 알림
   globalThis.chzzkGridFloat?.restore(); // 🪟 미니 패널 (float-panel.js)
   const response = await sendToBackground({ type: 'CONTENT_READY' });
   if (response?.channels?.length) openGrid(response.channels);
@@ -2347,7 +2455,7 @@ async function initTopPage() {
 
 if (isGridCellFrame()) {
   initCellMode();
-  initChatWatcher('cell');
+  if (window.name === CELL_FRAME_NAME) initChatWatcher('cell'); // 미리보기는 채팅 온도계 · 키워드 알림에서 제외
 } else if (isGridChatFrame()) {
   initChatWatcher('chat');
 } else if (window.top === window) {
