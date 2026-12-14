@@ -1,5 +1,5 @@
 /**
- * 치즈그리드 - 떠 있는 미니 패널 (float-panel.js)
+ * 치즈한판 - 떠 있는 미니 패널 (float-panel.js)
  * - 사이드 패널 화면(sidepanel.html?mode=float)을 둥근 카드 안에 띄웁니다. 끌어서 옮기기 · 크기 조절 · 접기
  * - 치지직: manifest의 content_scripts로 content.js와 함께 들어갑니다
  * - 다른 사이트: Alt+Q를 누른 그 탭에만 background.js가 넣습니다 (activeTab + scripting, 모든 사이트 권한 없음)
@@ -126,7 +126,7 @@ if (!globalThis.chzzkGridFloat && window.top === window) {
     icon.alt = '';
     const title = document.createElement('span');
     title.className = 'chzzk-grid-float-title';
-    title.textContent = '치즈그리드';
+    title.textContent = '치즈한판';
     const dashboard = createFloatButton('대시보드', '새 탭에서 대시보드를 엽니다', () => sendFloatMessage({ type: 'OPEN_DASHBOARD', tab: 'live' }));
     const collapse = createFloatButton('접기', '작게 접기 / 다시 펼치기', toggleFloatCollapse);
     collapse.classList.add('chzzk-grid-float-collapse');
@@ -164,14 +164,14 @@ if (!globalThis.chzzkGridFloat && window.top === window) {
   function createFloatPanel(token) {
     const panel = document.createElement('section');
     panel.className = 'chzzk-grid-float';
-    panel.setAttribute('aria-label', '치즈그리드 미니 패널');
+    panel.setAttribute('aria-label', '치즈한판 미니 패널');
     const background = getPageBackgroundColor();
     if (background) panel.style.setProperty('--chzzk-grid-float-bg', background);
     const bar = createFloatBar();
     const frame = document.createElement('iframe');
     frame.className = 'chzzk-grid-float-frame';
     frame.src = buildFloatFrameUrl(token, background);
-    frame.title = '치즈그리드 패널';
+    frame.title = '치즈한판 패널';
     const grip = document.createElement('div');
     grip.className = 'chzzk-grid-float-grip';
     grip.title = '끌어서 크기 바꾸기';

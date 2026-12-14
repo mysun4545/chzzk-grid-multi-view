@@ -16,3 +16,6 @@ desktop.ini
 
 # 🔑 개인 키가 들어 있는 설정 파일 (견본은 config.example.js)
 config.js
+
+# 스토어 업로드용 zip (make-zip.ps1이 만듦)
+스토어/*.zip

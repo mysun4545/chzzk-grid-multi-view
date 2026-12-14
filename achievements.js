@@ -1,5 +1,5 @@
 /**
- * 치즈그리드 achievements.js — 🏆 시청 업적 배지 (목록 · 계산 공용 파일)
+ * 치즈한판 achievements.js — 🏆 시청 업적 배지 (목록 · 계산 공용 파일)
  * background.js(importScripts) · dashboard.html · sidepanel.html에서 같이 씁니다.
  * - 진행 숫자(stats)는 background.js가 chrome.storage.local 'achievements'에 쌓습니다.
  *   (시청 기록은 60일 지나면 지워지지만 업적용 누적 숫자는 계속 남김)

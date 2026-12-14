@@ -1,5 +1,5 @@
 /**
- * 치즈그리드 dashboard-decor.js
+ * 치즈한판 dashboard-decor.js
  * 대시보드 꾸미기: ① 배경 색(테마) 바꾸기  ② 눈 오는 날 화면에 눈 내리기
  * 날씨는 background.js가 Open-Meteo(무료 · 키 없음)에서 가져오고, 지역 목록은 regions.js에 있습니다.
  */

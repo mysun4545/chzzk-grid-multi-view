@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================
- * 치즈그리드 background.js (Service Worker)
+ * 치즈한판 background.js (Service Worker)
  * - 시청 히스토리 저장 / 멀티뷰 복원 / 탭 열기
  * - 외부 API: 치지직 Open API(방송 상태·채널 정보), Google Gemini(자동 태깅)
  * ========================================================= */
@@ -10,7 +10,7 @@
 try {
   importScripts('config.js');
 } catch (error) {
-  console.info('[치즈그리드] config.js가 없어 설정 화면의 값을 사용합니다.');
+  console.info('[치즈한판] config.js가 없어 설정 화면의 값을 사용합니다.');
 }
 importScripts('achievements.js'); // 🏆 업적 목록 (대시보드 · 사이드 패널과 같이 씀)
 
@@ -82,7 +82,7 @@ const DEFAULT_SETTINGS = {
 function setupSidePanel() {
   chrome.sidePanel
     .setPanelBehavior({ openPanelOnActionClick: true })
-    .catch((error) => console.warn('[치즈그리드] 사이드 패널 설정 실패:', error.message));
+    .catch((error) => console.warn('[치즈한판] 사이드 패널 설정 실패:', error.message));
 }
 
 /** 치지직 링크 우클릭 메뉴를 등록합니다. */
@@ -90,7 +90,7 @@ function setupContextMenu() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: CONTEXT_MENU_ID,
-      title: '치즈그리드 멀티뷰에 추가',
+      title: '치즈한판 멀티뷰에 추가',
       contexts: ['link'],
       documentUrlPatterns: [`${CHZZK_ORIGIN}/*`],
       targetUrlPatterns: [`${CHZZK_ORIGIN}/*`],
@@ -115,7 +115,7 @@ chrome.runtime.onStartup.addListener(() => {
   setupComboAlarm();
 });
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === COMBO_ALARM_NAME) runLiveAlarm().catch((error) => console.warn('[치즈그리드] 방송 확인 실패:', error.message));
+  if (alarm.name === COMBO_ALARM_NAME) runLiveAlarm().catch((error) => console.warn('[치즈한판] 방송 확인 실패:', error.message));
 });
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === 'toggle-panel-window') handlePanelShortcut(tab);
@@ -124,7 +124,7 @@ chrome.notifications.onClicked.addListener((notificationId) => {
   const handler = notificationId.startsWith(KEYWORD_NOTIFICATION_PREFIX) ? focusKeywordTab
     : notificationId.startsWith(CHANNEL_NOTIFICATION_PREFIX) ? openChannelFromNotification
       : openComboFromNotification;
-  handler(notificationId).catch((error) => console.warn('[치즈그리드] 알림 처리 실패:', error.message));
+  handler(notificationId).catch((error) => console.warn('[치즈한판] 알림 처리 실패:', error.message));
 });
 
 /** 우클릭 메뉴로 선택한 채널을 현재 탭의 멀티뷰에 추가합니다. */
@@ -136,7 +136,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   try {
     await chrome.tabs.sendMessage(tab.id, { type: 'ADD_CHANNEL', channel }, { frameId: 0 });
   } catch (error) {
-    console.warn('[치즈그리드] 페이지에 채널을 추가할 수 없습니다. 페이지를 새로고침해 주세요:', error.message);
+    console.warn('[치즈한판] 페이지에 채널을 추가할 수 없습니다. 페이지를 새로고침해 주세요:', error.message);
   }
 });
 
@@ -382,18 +382,18 @@ async function showComboNotification(entry, isTest = false) {
 /** 알림을 누르면 해당 조합을 멀티뷰로 복원하고 브라우저 창을 앞으로 가져옵니다. */
 async function openComboFromNotification(notificationId) {
   if (!notificationId.startsWith(COMBO_NOTIFICATION_PREFIX)) return;
-  console.info('[치즈그리드] 알림 클릭:', notificationId);
+  console.info('[치즈한판] 알림 클릭:', notificationId);
   chrome.notifications.clear(notificationId);
   const entryId = notificationId.slice(COMBO_NOTIFICATION_PREFIX.length);
   const entry = (await getHistory()).find((item) => item.id === entryId);
   if (!entry) {
-    console.warn('[치즈그리드] 알림의 조합을 히스토리에서 찾을 수 없습니다:', entryId);
+    console.warn('[치즈한판] 알림의 조합을 히스토리에서 찾을 수 없습니다:', entryId);
     return;
   }
   const browserWindow = await chrome.windows.getLastFocused();
   if (browserWindow?.id) await chrome.windows.update(browserWindow.id, { focused: true });
   const result = await restoreMultiview(entry.channels);
-  console.info('[치즈그리드] 알림 → 멀티뷰 복원 결과:', result);
+  console.info('[치즈한판] 알림 → 멀티뷰 복원 결과:', result);
 }
 
 /** [시연용] 첫 번째 즐겨찾기 조합으로 알림을 미리 띄웁니다. */
@@ -500,7 +500,7 @@ async function updateAchievements(update) {
     await chrome.storage.local.set({ [ACHIEVEMENT_STORAGE_KEY]: record });
     return fresh.map(({ id, name, desc }) => ({ id, name, desc }));
   } catch (error) {
-    console.warn('[치즈그리드] 업적을 저장하지 못했습니다:', error.message);
+    console.warn('[치즈한판] 업적을 저장하지 못했습니다:', error.message);
     return [];
   }
 }
@@ -967,7 +967,7 @@ async function fetchWeather(latitude, longitude) {
     return { ok: false, error: '위치 값이 이상해요' };
   }
   try {
-    const query = `latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,weather_code,snowfall&timezone=Asia%2FSeoul`;
+    const query = `latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=temperature_2m,weather_code,snowfall&timezone=Asia%2FSeoul`;
     const response = await fetch(`${WEATHER_API_BASE}?${query}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const current = (await response.json()).current || {};
@@ -1181,8 +1181,8 @@ function handlePanelShortcut(tab) {
   }
   const action = isChzzkTab(tab) ? sendFloatPanelMessage(tab, 'TOGGLE_FLOAT_PANEL') : injectFloatPanel(tab);
   action.then((ok) => {
-    if (!ok) console.warn('[치즈그리드] 미니 패널을 띄우지 못했어요 (탭을 새로고침한 뒤 다시 눌러 주세요)');
-  }).catch((error) => console.warn('[치즈그리드] 미니 패널을 넣지 못했어요:', error.message));
+    if (!ok) console.warn('[치즈한판] 미니 패널을 띄우지 못했어요 (탭을 새로고침한 뒤 다시 눌러 주세요)');
+  }).catch((error) => console.warn('[치즈한판] 미니 패널을 넣지 못했어요:', error.message));
 }
 
 /* ---------------------------------------------------------
@@ -1482,7 +1482,7 @@ function mergeAchievementBackup(currentRaw, incoming) {
 /** 백업 파일을 검증해 지금 기록에 합치거나(merge) 바꿉니다(replace). */
 async function importBackup(backup, mode) {
   if (backup?.app !== BACKUP_APP_ID || !backup.data || typeof backup.data !== 'object') {
-    return { ok: false, error: '치즈그리드 백업 파일이 아니에요' };
+    return { ok: false, error: '치즈한판 백업 파일이 아니에요' };
   }
   if (Number(backup.version) > BACKUP_VERSION) return { ok: false, error: '더 새 버전에서 만든 백업이라 못 불러와요' };
   const incoming = sanitizeBackupData(backup.data);

@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================
- * 치즈그리드 content.js
+ * 치즈한판 content.js
  * - 최상위 페이지: 팔로우 채널 드래그 감지, 드롭 존, 멀티뷰 그리드 오버레이
  * - 그리드 셀(iframe) 내부: 플레이어만 화면에 꽉 차게 표시하고 음소거를 제어
  * ========================================================= */
@@ -197,7 +197,7 @@ async function sendToBackground(message) {
   try {
     return await chrome.runtime.sendMessage(message);
   } catch (error) {
-    console.warn('[치즈그리드] 백그라운드와 통신할 수 없습니다:', error.message);
+    console.warn('[치즈한판] 백그라운드와 통신할 수 없습니다:', error.message);
     return null;
   }
 }
@@ -226,7 +226,7 @@ const cellState = {
   muted: true, ducked: false, container: null, video: null, reportedName: '', savedVolume: null, duckedVolume: null,
 };
 
-/** 현재 문서가 치즈그리드가 만든 멀티뷰 셀(iframe) 또는 영상 미리보기인지 확인합니다. */
+/** 현재 문서가 치즈한판이 만든 멀티뷰 셀(iframe) 또는 영상 미리보기인지 확인합니다. */
 function isGridCellFrame() {
   return window.top !== window && [CELL_FRAME_NAME, PREVIEW_FRAME_NAME].includes(window.name);
 }
@@ -393,7 +393,7 @@ function captureVideoFrame(maxWidth) {
     return canvas.toDataURL('image/jpeg', CAPTURE_JPEG_QUALITY);
   } catch (error) {
     // 영상 보호 등으로 캔버스에 그릴 수 없는 경우
-    console.warn('[치즈그리드] 이 화면은 캡처할 수 없습니다:', error.message);
+    console.warn('[치즈한판] 이 화면은 캡처할 수 없습니다:', error.message);
     return null;
   }
 }
@@ -413,7 +413,7 @@ const chatWatchState = {
   channelId: null, kind: '', list: null, observer: null, count: 0, reactions: 0, keywords: [], attachedAt: 0,
 };
 
-/** 현재 문서가 치즈그리드가 만든 채팅 iframe인지 확인합니다. */
+/** 현재 문서가 치즈한판이 만든 채팅 iframe인지 확인합니다. */
 function isGridChatFrame() {
   return window.top !== window && window.name === CHAT_FRAME_NAME;
 }
@@ -437,7 +437,7 @@ async function loadKeywordSettings() {
       if (areaName === 'local' && changes[KEYWORD_STORAGE_KEY]) applyKeywordSettings(changes[KEYWORD_STORAGE_KEY].newValue);
     });
   } catch (error) {
-    console.warn('[치즈그리드] 키워드 설정을 불러올 수 없습니다:', error.message);
+    console.warn('[치즈한판] 키워드 설정을 불러올 수 없습니다:', error.message);
   }
 }
 
@@ -510,7 +510,7 @@ function attachChatObserver() {
   chatWatchState.observer = new MutationObserver(countChatMutations);
   chatWatchState.observer.observe(list, { childList: true, subtree: true });
   chatWatchState.attachedAt = Date.now();
-  console.info(`[치즈그리드] 채팅 감지 시작 (${chatWatchState.kind})`);
+  console.info(`[치즈한판] 채팅 감지 시작 (${chatWatchState.kind})`);
 }
 
 /** 새로 추가된 채팅 줄을 세고, 반응 채팅인지 검사합니다. */
@@ -940,7 +940,7 @@ function renderGrid() {
 function updateToolbarTitle() {
   const title = gridState.overlay?.querySelector('.chzzk-grid-title');
   if (!title) return;
-  title.textContent = `치즈그리드 멀티뷰 · ${gridState.channels.length}분할`;
+  title.textContent = `치즈한판 멀티뷰 · ${gridState.channels.length}분할`;
 }
 
 /** 채널 하나를 표시하는 셀(iframe + 조작 바)을 생성합니다. */
@@ -1219,7 +1219,7 @@ function saveChatPreference(values) {
   try {
     chrome.storage.local.set(values).catch(() => {});
   } catch (error) {
-    console.warn('[치즈그리드] 채팅 설정을 저장할 수 없습니다:', error.message);
+    console.warn('[치즈한판] 채팅 설정을 저장할 수 없습니다:', error.message);
   }
 }
 
@@ -1234,7 +1234,7 @@ async function loadChatPreferences() {
     applyChatMode();
     applyAudioMode();
   } catch (error) {
-    console.warn('[치즈그리드] 채팅 설정을 불러올 수 없습니다:', error.message);
+    console.warn('[치즈한판] 채팅 설정을 불러올 수 없습니다:', error.message);
   }
 }
 
@@ -1470,7 +1470,7 @@ async function loadHypePreference() {
     else hypeState.mode = data[HYPE_AUTO_AUDIO_STORAGE_KEY] === true ? 'auto' : 'on';
     hypeState.thermoVisible = data[THERMO_VISIBLE_STORAGE_KEY] !== false;
   } catch (error) {
-    console.warn('[치즈그리드] 폭발 효과 설정을 불러올 수 없습니다:', error.message);
+    console.warn('[치즈한판] 폭발 효과 설정을 불러올 수 없습니다:', error.message);
   }
   updateHypeButton();
   applyThermoVisibility();
@@ -1662,7 +1662,7 @@ async function loadTrackSizes() {
       gridState.trackSizes[key] = entry;
     });
   } catch (error) {
-    console.warn('[치즈그리드] 칸 크기 설정을 불러올 수 없습니다:', error.message);
+    console.warn('[치즈한판] 칸 크기 설정을 불러올 수 없습니다:', error.message);
   }
   applyTrackSizes();
 }
@@ -1983,7 +1983,7 @@ function toggleShortcutHelp() {
   const help = document.createElement('div');
   help.className = 'chzzk-grid-shortcut-help';
   const title = document.createElement('strong');
-  title.textContent = '치즈그리드 단축키';
+  title.textContent = '치즈한판 단축키';
   const list = document.createElement('dl');
   SHORTCUT_HELP.forEach(([key, description]) => {
     const term = document.createElement('dt');
@@ -2000,7 +2000,7 @@ function toggleShortcutHelp() {
 
 /* ---------------------------------------------------------
  * 🔗 조합 공유 링크: #chzzk-grid=ID1,ID2&n=이름1,이름2
- * - 치즈그리드가 없는 사람이 열면 첫 채널 방송이 그냥 열립니다.
+ * - 치즈한판이 없는 사람이 열면 첫 채널 방송이 그냥 열립니다.
  * --------------------------------------------------------- */
 
 /** 현재 조합을 여는 공유 링크를 만듭니다. */
@@ -2015,7 +2015,7 @@ async function copyShareLink() {
   if (!gridState.channels.length) return;
   const copied = await copyText(buildShareLink(gridState.channels));
   showToast(copied
-    ? '공유 링크 복사됨 (받는 쪽도 치즈그리드가 있어야 열려요)'
+    ? '공유 링크 복사됨 (받는 쪽도 치즈한판이 있어야 열려요)'
     : '복사가 안 됐어요');
 }
 
@@ -2122,7 +2122,7 @@ async function captureMultiview() {
     const missing = shots.some((shot) => !shot.image);
     showToast(missing ? '인증샷 저장 (일부 화면은 안 찍혔어요)' : '인증샷 저장했어요');
   } catch (error) {
-    console.warn('[치즈그리드] 인증샷을 만들 수 없습니다:', error.message);
+    console.warn('[치즈한판] 인증샷을 만들 수 없습니다:', error.message);
     showToast('인증샷을 못 찍었어요');
   } finally {
     captureState.busy = false;
@@ -2250,7 +2250,7 @@ function fitText(context, text, maxWidth) {
   return `${result}…`;
 }
 
-/** 아래쪽 띠: 치즈그리드 로고 글자 + 채널 이름들 + 날짜 (unit: 이미지 크기에 맞춘 배율) */
+/** 아래쪽 띠: 치즈한판 로고 글자 + 채널 이름들 + 날짜 (unit: 이미지 크기에 맞춘 배율) */
 function drawCaptureFooter(context, canvas, names, unit) {
   const height = CAPTURE_FOOTER_HEIGHT * unit;
   const top = canvas.height - height;
@@ -2263,8 +2263,8 @@ function drawCaptureFooter(context, canvas, names, unit) {
   context.textBaseline = 'middle';
   context.textAlign = 'left';
   context.font = `800 ${26 * unit}px ${CAPTURE_FONT}`;
-  context.fillText('치즈그리드', margin, middle);
-  const brandWidth = context.measureText('치즈그리드').width;
+  context.fillText('치즈한판', margin, middle);
+  const brandWidth = context.measureText('치즈한판').width;
   context.textAlign = 'right';
   context.fillStyle = '#8a8f98';
   context.font = `500 ${19 * unit}px ${CAPTURE_FONT}`;
@@ -2287,7 +2287,7 @@ function flashOverlay() {
   overlay.appendChild(flash);
 }
 
-/** 캔버스를 JPEG 파일로 다운로드합니다. (예: 치즈그리드_20261204_1430.jpg) */
+/** 캔버스를 JPEG 파일로 다운로드합니다. (예: 치즈한판_20261204_1430.jpg) */
 function downloadCanvas(canvas) {
   const now = new Date();
   const pad = (value) => String(value).padStart(2, '0');
@@ -2297,7 +2297,7 @@ function downloadCanvas(canvas) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `치즈그리드_${stamp}.jpg`;
+    link.download = `치즈한판_${stamp}.jpg`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }, 'image/jpeg', CAPTURE_JPEG_QUALITY);

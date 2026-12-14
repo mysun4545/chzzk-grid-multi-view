@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================
- * 치즈그리드 sidepanel.js
+ * 치즈한판 sidepanel.js
  * - 히스토리/즐겨찾기 렌더링, 멀티뷰 복원, LIVE 상태 표시, 태그 생성
  * - 설정(API 키) 저장 및 연결 테스트
  * ========================================================= */
@@ -430,7 +430,7 @@ async function copyShareLink(entry) {
   const link = `https://chzzk.naver.com/live/${entry.channels[0].id}#chzzk-grid=${ids}&n=${names}`;
   try {
     await navigator.clipboard.writeText(link);
-    setStatus('공유 링크 복사됨 (받는 쪽도 치즈그리드가 있어야 열려요)', 'success');
+    setStatus('공유 링크 복사됨 (받는 쪽도 치즈한판이 있어야 열려요)', 'success');
   } catch (error) {
     setStatus('복사가 안 됐어요', 'error');
   }

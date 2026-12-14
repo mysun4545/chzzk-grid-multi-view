@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================
- * 치즈그리드 dashboard.js (새 탭 대시보드)
+ * 치즈한판 dashboard.js (새 탭 대시보드)
  * - 📺 라이브: 내가 본 채널 중 방송 중 · 지금 다 모인 조합 · 인기 라이브 → 골라서 멀티뷰로 열기
  * - 🎬 하이라이트 갤러리 / 📊 시청 리포트(최근 9주) / 🔍 카테고리 탐색
  * - 라이브·카테고리는 background.js가 치지직 Open API로 불러옵니다
@@ -703,7 +703,7 @@ async function exportBackupFile() {
   const url = URL.createObjectURL(blob);
   const link = createElement('a');
   link.href = url;
-  link.download = `치즈그리드_백업_${toDayKey(new Date()).replaceAll('-', '')}.json`;
+  link.download = `치즈한판_백업_${toDayKey(new Date()).replaceAll('-', '')}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   setBackupMessage(`백업 저장했어요 (${formatBytes(blob.size)})`, 'success');
@@ -886,7 +886,7 @@ function downloadHighlight() {
   const safeName = String(item.channelName || '채널').replace(/[\\/:*?"<>|]/g, '_');
   const link = createElement('a');
   link.href = item.image;
-  link.download = `치즈그리드_하이라이트_${safeName}_${stamp}.jpg`;
+  link.download = `치즈한판_하이라이트_${safeName}_${stamp}.jpg`;
   link.click();
 }
 

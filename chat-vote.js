@@ -1,5 +1,5 @@
 /**
- * 치즈그리드 chat-vote.js — 🗳️ 채팅 투표 집계
+ * 치즈한판 chat-vote.js — 🗳️ 채팅 투표 집계
  * 방송인이 "1번 2번 골라 주세요" 하면 채팅에 올라오는 숫자를 세서 화면 위에 막대그래프로 보여 줍니다.
  * - 채팅 감시(content.js의 countChatMutations)가 새 채팅 줄마다 checkChatVote를 부릅니다.
  * - 한 사람은 한 표(마지막에 고른 번호)만. 30초 동안 새 표가 없으면 "투표 끝" → 15초 뒤 사라짐
@@ -30,7 +30,7 @@ async function loadVoteSettings() {
       if (!voteState.enabled) clearAllVotes();
     });
   } catch (error) {
-    console.warn('[치즈그리드] 투표 집계 설정을 불러올 수 없습니다:', error.message);
+    console.warn('[치즈한판] 투표 집계 설정을 불러올 수 없습니다:', error.message);
   }
 }
 
