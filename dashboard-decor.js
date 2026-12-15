@@ -9,8 +9,9 @@ const WEATHER_CACHE_KEY = 'weatherCache';
 const WEATHER_CACHE_MS = 30 * 60 * 1000;
 const WEATHER_REFRESH_MS = 30 * 60 * 1000;
 const LOCATION_TIMEOUT_MS = 8000;
-const DEFAULT_BG = '#0f1115';
-const DEFAULT_DECOR = { bg: '', snowMode: 'auto', locationMode: 'auto', sido: '서울', sigun: '서울' };
+const DEFAULT_BG = '#141517'; // 치지직 배경색
+// 위치는 사용자가 "내 위치 자동으로"를 직접 골라야만 씀 (기본은 고른 지역)
+const DEFAULT_DECOR = { bg: '', snowMode: 'auto', locationMode: 'region', sido: '서울', sigun: '서울' };
 const SNOW_MODES = ['auto', 'on', 'off'];
 const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const MAX_FLAKES = 180;
@@ -272,7 +273,16 @@ function getWeatherName(code) {
   return WEATHER_NAMES.find(([codes]) => codes.includes(code))?.[1] || '알 수 없음';
 }
 
+/** 날씨를 확인합니다. "날씨 따라"일 때만 (또는 다시 확인 버튼을 눌렀을 때만) 날씨 서비스에 물어봅니다. */
 async function refreshWeather(force = false) {
+  if (decorState.settings.snowMode !== 'auto' && !force) {
+    decorState.weather = null;
+    const chip = decorElement('weather-chip');
+    if (chip) chip.hidden = true;
+    setWeatherStatus('날씨는 "날씨 따라"를 골랐을 때만 확인해요.');
+    applySnow();
+    return;
+  }
   setWeatherStatus('날씨 확인 중…');
   const place = await resolvePlace();
   const weather = await fetchPlaceWeather(place, force);
@@ -345,7 +355,7 @@ async function handleDecorRadio(event) {
   const { name, value } = event.target;
   if (name === 'snow-mode') {
     await saveDecorSettings({ snowMode: value });
-    applySnow();
+    refreshWeather(false);
   }
   if (name === 'location-mode') {
     await saveDecorSettings({ locationMode: value });

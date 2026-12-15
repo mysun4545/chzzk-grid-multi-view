@@ -45,12 +45,13 @@ const DUCK_VOLUME_RATIO = 0.2;
 // 멀티뷰 인증샷 설정
 const CAPTURE_JPEG_QUALITY = 0.9;
 const CAPTURE_MAX_WIDTH = 1920;
-const CAPTURE_TIMEOUT_MS = 2500;
+const CAPTURE_TIMEOUT_MS = 4000;
+const CORS_FRAME_TIMEOUT_MS = 3000; // 허락 요청(CORS)을 붙여 영상을 다시 열 때 기다리는 시간
 const CAPTURE_FOOTER_HEIGHT = 64;
 const CAPTURE_BASE_WIDTH = 1280;
 const THUMBNAIL_WIDTH = 320;
 const THUMBNAIL_QUALITY = 0.7;
-const CAPTURE_FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+const CAPTURE_FONT = '"Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
 const DATE_LABEL_FORMATTER = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit',
 });
@@ -380,27 +381,63 @@ function forwardCellKey(event) {
   window.parent.postMessage(message, CHZZK_ORIGIN);
 }
 
-/** 지금 재생 중인 영상 한 장면을 JPEG로 찍어 반환합니다. (찍을 수 없으면 null) */
-function captureVideoFrame(maxWidth) {
-  const video = findActiveVideo();
-  if (!video || !video.videoWidth || !video.videoHeight) return null;
+/** 영상 한 장면을 캔버스에 그려 JPEG data URL로 만듭니다. (다른 주소 영상이면 SecurityError를 던짐) */
+function drawVideoToDataUrl(video, maxWidth) {
   const scale = Math.min(1, (Number(maxWidth) || video.videoWidth) / video.videoWidth);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(video.videoWidth * scale);
   canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', CAPTURE_JPEG_QUALITY);
+}
+
+/**
+ * 치지직 영상은 다른 주소(api.chzzk.naver.com)에서 바로 재생돼서 캔버스에서 그림을 꺼낼 수 없습니다(Tainted canvas).
+ * 그래서 같은 영상 주소를 "허락 요청(CORS)"을 붙인 소리 없는 영상으로 잠깐 열어 한 장면만 찍고 바로 닫습니다.
+ */
+function captureCorsFrame(src, maxWidth) {
+  return new Promise((resolve) => {
+    const clone = document.createElement('video');
+    Object.assign(clone, { crossOrigin: 'anonymous', muted: true, playsInline: true });
+    const finish = (dataUrl) => {
+      clearTimeout(timer);
+      clone.removeAttribute('src');
+      clone.load(); // 연결 끊기
+      resolve(dataUrl);
+    };
+    const timer = setTimeout(() => finish(null), CORS_FRAME_TIMEOUT_MS);
+    clone.addEventListener('loadeddata', () => {
+      try {
+        finish(clone.videoWidth ? drawVideoToDataUrl(clone, maxWidth) : null);
+      } catch (error) {
+        finish(null);
+      }
+    }, { once: true });
+    clone.addEventListener('error', () => finish(null), { once: true });
+    clone.src = src;
+    clone.play().catch(() => {});
+  });
+}
+
+/** 지금 재생 중인 영상 한 장면을 JPEG로 찍어 반환합니다. (찍을 수 없으면 null) */
+async function captureVideoFrame(maxWidth) {
+  const video = findActiveVideo();
+  if (!video || !video.videoWidth || !video.videoHeight) return null;
   try {
-    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', CAPTURE_JPEG_QUALITY);
+    return drawVideoToDataUrl(video, maxWidth);
   } catch (error) {
-    // 영상 보호 등으로 캔버스에 그릴 수 없는 경우
-    console.warn('[치즈한판] 이 화면은 캡처할 수 없습니다:', error.message);
-    return null;
+    // 다른 주소에서 온 영상: 허락 요청을 붙여 다시 열어서 찍기
+    const src = video.currentSrc;
+    if (error.name !== 'SecurityError' || !/^https:/.test(src)) return null;
+    const dataUrl = await captureCorsFrame(src, maxWidth);
+    if (!dataUrl) console.warn('[치즈한판] 이 화면은 캡처할 수 없습니다');
+    return dataUrl;
   }
 }
 
 /** 부모 페이지의 캡처 요청에 찍은 장면으로 답합니다. */
-function replyCapturedFrame(requestId, maxWidth) {
-  const dataUrl = captureVideoFrame(maxWidth);
+async function replyCapturedFrame(requestId, maxWidth) {
+  const dataUrl = await captureVideoFrame(maxWidth);
   window.parent.postMessage({ source: MESSAGE_SOURCE, type: 'FRAME_CAPTURED', requestId, dataUrl }, CHZZK_ORIGIN);
 }
 

@@ -474,8 +474,9 @@ async function refreshLiveStatus(force) {
   if (!ids.length) return;
   if (force) setStatus('방송 상태 확인 중…');
   const response = await sendMessage({ type: 'FETCH_LIVE_STATUS', channelIds: ids, force });
+  setKeyNoticeVisible(response.code === 'NO_SOURCE');
   if (!response.ok) {
-    setStatus(response.error || '방송 상태를 못 불러왔어요', response.code === 'NO_SOURCE' ? 'info' : 'error');
+    setStatus(response.code === 'NO_SOURCE' ? '' : response.error || '방송 상태를 못 불러왔어요', 'error');
     return;
   }
   state.statuses = { ...state.statuses, ...response.statuses };
@@ -494,6 +495,18 @@ function buildLiveSummary(ids, warnings = []) {
 /* ---------------------------------------------------------
  * 탭 전환
  * --------------------------------------------------------- */
+
+/** 치지직 키가 없을 때 히스토리 위에 "키 넣어 주세요" 안내를 보입니다. */
+function setKeyNoticeVisible(visible) {
+  const notice = $('key-notice');
+  if (notice) notice.hidden = !visible;
+}
+
+/** 안내의 "키 넣으러 가기": 설정 탭으로 옮기고 Client ID 칸에 커서를 둡니다. */
+function openKeySettings() {
+  switchTab('settings');
+  $('chzzk-client-id')?.focus();
+}
 
 /** 상단 탭을 전환합니다. */
 function switchTab(tab) {
@@ -910,6 +923,7 @@ function bindEvents() {
   $('search-input').addEventListener('input', (event) => applySearch(event.target.value));
   $('refresh-button').addEventListener('click', () => refreshLiveStatus(true));
   $('settings-form').addEventListener('submit', saveSettings);
+  $('key-notice-settings').addEventListener('click', openKeySettings);
   $('test-button').addEventListener('click', testConnections);
   $('clear-button').addEventListener('click', clearHistory);
   $('highlight-clear-button').addEventListener('click', clearHighlights);
@@ -1005,14 +1019,21 @@ function watchStorage() {
       state.watchLog = next?.days ? next : { days: {} };
       renderReport();
     }
-    if (changes[STORAGE_KEYS.SETTINGS]) refreshLiveStatus(true);
+    if (changes[STORAGE_KEYS.SETTINGS]) {
+      applyAppConfig();
+      refreshLiveStatus(true);
+    }
   });
 }
 
-/** config.js에서 SHOW_SETTINGS_TAB이 false면 설정 탭을 숨깁니다. */
-function applySettingsTabVisibility() {
-  const config = typeof APP_CONFIG === 'object' && APP_CONFIG ? APP_CONFIG : {};
-  if (config.SHOW_SETTINGS_TAB !== false) return;
+/**
+ * 백그라운드에 물어 설정 탭을 숨길지(config.js의 SHOW_SETTINGS_TAB), 치지직 키 안내를 띄울지 정합니다.
+ * config.js는 백그라운드만 읽습니다. (스토어 버전에는 파일이 없어서, 여기서 직접 불러오면 "파일 없음" 오류가 남음)
+ */
+async function applyAppConfig() {
+  const response = await sendMessage({ type: 'GET_APP_CONFIG' });
+  setKeyNoticeVisible(response?.ok && response.hasLiveSource === false);
+  if (response?.showSettingsTab !== false) return;
   const settingsTab = document.querySelector('.chzzk-grid-tab[data-tab="settings"]');
   if (!settingsTab) return;
   settingsTab.hidden = true;
@@ -1036,7 +1057,7 @@ async function init() {
     document.body.replaceChildren();
     return;
   }
-  applySettingsTabVisibility();
+  await applyAppConfig();
   applyPanelWindowMode();
   watchActiveTab();
   bindEvents();

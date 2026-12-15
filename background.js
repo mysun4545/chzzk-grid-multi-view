@@ -169,6 +169,7 @@ const MESSAGE_HANDLERS = {
   SET_CHANNEL_ALERT: (message) => setChannelAlert(message.channel, message.enabled),
   EXPORT_BACKUP: (message) => exportBackup(message.includeHighlights),
   IMPORT_BACKUP: (message) => importBackup(message.backup, message.mode),
+  GET_APP_CONFIG: () => getAppConfig(),
 };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -726,9 +727,14 @@ async function getSettings() {
   return { ...DEFAULT_SETTINGS, ...(data[STORAGE_KEYS.SETTINGS] || {}), ...readFileConfig() };
 }
 
+/** config.js 내용 (파일이 없으면 빈 값) */
+function readAppConfig() {
+  return typeof APP_CONFIG === 'object' && APP_CONFIG ? APP_CONFIG : {};
+}
+
 /** config.js에 값이 적혀 있는 항목만 설정 형식으로 바꿔 반환합니다. */
 function readFileConfig() {
-  const config = typeof APP_CONFIG === 'object' && APP_CONFIG ? APP_CONFIG : {};
+  const config = readAppConfig();
   const mapped = {
     chzzkClientId: config.CHZZK_CLIENT_ID,
     chzzkClientSecret: config.CHZZK_CLIENT_SECRET,
@@ -737,6 +743,16 @@ function readFileConfig() {
     useWebEndpoint: config.USE_WEB_ENDPOINT || undefined,
   };
   return Object.fromEntries(Object.entries(mapped).filter(([, value]) => value));
+}
+
+/** 사이드 패널 · 대시보드가 물어보는 설정: 설정 탭을 보일지, 치지직 키(또는 웹 엔드포인트)가 있는지 */
+async function getAppConfig() {
+  const settings = await getSettings();
+  return {
+    ok: true,
+    showSettingsTab: readAppConfig().SHOW_SETTINGS_TAB !== false,
+    hasLiveSource: hasOpenApiKeys(settings) || Boolean(settings.useWebEndpoint),
+  };
 }
 
 /** 치지직 Open API 키가 입력되어 있는지 확인합니다. */

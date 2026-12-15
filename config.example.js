@@ -7,7 +7,7 @@
  * - 여기에 적은 키는 설정 화면에 저장한 값보다 우선 적용됩니다.
  * - ⚠️ 이 파일에는 Client Secret이 들어가므로 다른 사람에게 공유하거나
  *   GitHub 등에 올리지 마세요. 과제 제출 시에는 키를 지우고 제출하세요.
- * - background.js(importScripts)와 sidepanel.html(<script>)에서 읽습니다.
+ * - background.js(importScripts)만 읽습니다. (사이드 패널은 백그라운드에 물어봄)
  * ========================================================= */
 
 // eslint-disable-next-line no-unused-vars

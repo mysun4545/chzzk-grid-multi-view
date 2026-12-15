@@ -11,7 +11,7 @@ $manifest = Get-Content (Join-Path $root 'manifest.json') -Raw -Encoding UTF8 | 
 $out = Join-Path $PSScriptRoot ("치즈한판_" + $manifest.version + ".zip")
 
 # 확장 프로그램에 들어가는 파일만 고릅니다 (config.js는 절대 넣지 않음)
-$include = @('manifest.json', 'rules.json', '*.js', '*.html', '*.css', 'icons\*.png')
+$include = @('manifest.json', 'rules.json', '*.js', '*.html', '*.css', 'icons\*.png', 'fonts\*.woff2', 'fonts\*.txt')
 $exclude = @('config.js', 'config.example.js')
 
 $files = foreach ($pattern in $include) { Get-ChildItem -Path (Join-Path $root $pattern) -File }

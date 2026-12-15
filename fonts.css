@@ -1,0 +1,11 @@
+/* 치즈한판 fonts.css — 확장 프로그램 화면(사이드 패널 · 대시보드 · 사용법)에서 쓰는 폰트
+ * 치지직과 같은 Pretendard (SIL Open Font License 1.1, fonts/OFL.txt)
+ * 치지직 페이지에 넣는 styles.css에는 넣지 않습니다. (치지직이 이미 같은 폰트를 불러 두고, 주소가 치지직 기준으로 바뀌어 깨짐)
+ */
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-style: normal;
+  font-weight: 45 920;
+  font-display: swap;
+  src: url('fonts/PretendardVariable.woff2') format('woff2-variations'), url('fonts/PretendardVariable.woff2') format('woff2');
+}

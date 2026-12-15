@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>치즈한판 대시보드</title>
   <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="chzzk-grid-panel chzzk-grid-dash">
   <header class="chzzk-grid-panel-header chzzk-grid-dash-header">
     <div class="chzzk-grid-dash-header-inner">
       <div class="chzzk-grid-panel-title-row">
-        <h1 class="chzzk-grid-panel-title">치즈한판 <span>대시보드</span></h1>
+        <h1 class="chzzk-grid-panel-title">치즈한판</h1>
         <div class="chzzk-grid-dash-header-actions">
           <button id="weather-chip" type="button" class="chzzk-grid-dash-weather" title="날씨 · 꾸미기 설정 열기" hidden></button>
           <button id="decor-open" type="button" class="chzzk-grid-panel-button" title="배경 색을 바꾸거나 눈 내리기를 켜고 끕니다">꾸미기</button>
@@ -30,6 +31,15 @@
 
   <main class="chzzk-grid-dash-main">
     <p id="dash-message" class="chzzk-grid-status" role="status"></p>
+    <!-- 치지직 키가 없을 때: 각자 무료 키를 받아 넣어야 라이브 목록이 보인다는 안내 -->
+    <div id="key-notice" class="chzzk-grid-key-notice chzzk-grid-key-notice-wide" hidden>
+      <div>
+        <strong>치지직 API 키를 넣어 주세요</strong>
+        <p>라이브 목록 · 카테고리 탐색 · 방송 알림은 <b>각자 받은 키</b>가 있어야 보여요.
+          치지직 개발자 센터에서 무료로 5분이면 받아요. 받은 키는 치즈한판 아이콘 → 사이드 패널 <b>설정</b> 탭에 넣으면 돼요.</p>
+      </div>
+      <a class="chzzk-grid-panel-button chzzk-grid-primary" href="welcome.html#api-key">받는 방법 보기</a>
+    </div>
 
     <!-- 라이브: 내가 본 채널 중 방송 중 + 지금 다 모인 조합 + 인기 라이브 -->
     <section id="live-view" class="chzzk-grid-dash-view">
@@ -45,22 +55,22 @@
       </form>
 
       <div id="combo-section" hidden>
-        <h2 class="chzzk-grid-dash-heading">지금 다 모인 조합 <span class="chzzk-grid-dash-muted">예전에 같이 본 멤버가 전부 켰어요</span></h2>
+        <h2 class="chzzk-grid-dash-heading" title="예전에 같이 본 멤버가 전부 켰어요">지금 다 모인 조합</h2>
         <div id="combo-list" class="chzzk-grid-dash-combos"></div>
       </div>
 
       <div id="recommend-section" hidden>
-        <h2 class="chzzk-grid-dash-heading">이 조합 어때요 <span class="chzzk-grid-dash-muted">요즘 자주 본 채널 중 지금 켠 사람들</span></h2>
+        <h2 class="chzzk-grid-dash-heading" title="요즘 자주 본 채널 중 지금 켠 사람들">이 조합 어때요</h2>
         <div id="recommend-list" class="chzzk-grid-dash-combos"></div>
       </div>
 
       <div id="saved-section" hidden>
-        <h2 class="chzzk-grid-dash-heading">저장한 조합 <span class="chzzk-grid-dash-muted">멤버가 다 켜면 알림</span></h2>
+        <h2 class="chzzk-grid-dash-heading" title="멤버가 다 켜면 알림">저장한 조합</h2>
         <div id="saved-list" class="chzzk-grid-dash-combos"></div>
       </div>
 
       <div id="alert-section" hidden>
-        <h2 class="chzzk-grid-dash-heading">방송 알림 <span class="chzzk-grid-dash-muted">켜면 3분 안에 알려 줘요</span></h2>
+        <h2 class="chzzk-grid-dash-heading" title="켜면 3분 안에 알려 줘요">방송 알림</h2>
         <div id="alert-list" class="chzzk-grid-dash-chips"></div>
       </div>
 
@@ -68,7 +78,7 @@
       <div id="my-live-grid" class="chzzk-grid-dash-cards"></div>
       <p id="my-live-empty" class="chzzk-grid-dash-empty" hidden></p>
 
-      <h2 class="chzzk-grid-dash-heading">지금 인기 라이브 <span class="chzzk-grid-dash-muted">시청자 많은 순</span></h2>
+      <h2 class="chzzk-grid-dash-heading" title="시청자 많은 순">지금 인기 라이브</h2>
       <div id="top-live-grid" class="chzzk-grid-dash-cards"></div>
       <p id="top-live-empty" class="chzzk-grid-dash-empty" hidden></p>
       <div class="chzzk-grid-dash-more">
@@ -101,7 +111,7 @@
       </form>
       <div id="category-results" class="chzzk-grid-dash-categories"></div>
 
-      <h2 class="chzzk-grid-dash-heading">지금 방송 많은 카테고리 <span class="chzzk-grid-dash-muted">인기 라이브 기준</span></h2>
+      <h2 class="chzzk-grid-dash-heading" title="인기 라이브 기준">지금 방송 많은 카테고리</h2>
       <div id="popular-categories" class="chzzk-grid-dash-chips"></div>
 
       <h2 id="explore-title" class="chzzk-grid-dash-heading" hidden></h2>
@@ -166,10 +176,10 @@
       <div id="theme-presets" class="chzzk-grid-dash-swatches"></div>
       <div class="chzzk-grid-dash-color-row">
         <label class="chzzk-grid-dash-color-picker" title="팔레트에서 고르기">
-          <input id="theme-color" type="color" value="#0f1115" aria-label="팔레트에서 색 고르기">
+          <input id="theme-color" type="color" value="#141517" aria-label="팔레트에서 색 고르기">
           <span>팔레트</span>
         </label>
-        <input id="theme-hex" class="chzzk-grid-input" type="text" maxlength="7" spellcheck="false" placeholder="#0f1115" aria-label="색상 코드 입력">
+        <input id="theme-hex" class="chzzk-grid-input" type="text" maxlength="7" spellcheck="false" placeholder="#141517" aria-label="색상 코드 입력">
         <button id="theme-reset" type="button" class="chzzk-grid-panel-button">기본으로</button>
       </div>
       <p class="chzzk-grid-dash-muted">색상 코드는 #123456처럼 넣어요. 밝은 색을 고르면 글자는 알아서 진하게 바뀌어요.</p>

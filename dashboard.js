@@ -171,8 +171,9 @@ async function loadLives(force = false) {
     setMessage('');
   } else {
     state.liveError = response.error || '라이브 목록을 못 불러왔어요';
-    setMessage(state.liveError, 'error');
+    setMessage(response.code === 'NO_KEY' ? '' : state.liveError, 'error');
   }
+  $('key-notice').hidden = response.code !== 'NO_KEY';
   renderLiveTab();
   renderExploreTab();
 }
@@ -271,11 +272,13 @@ function createLiveThumb(live) {
   } else {
     thumb.append(createElement('span', 'chzzk-grid-dash-thumb-empty', live.adult ? '연령 제한 방송' : '미리보기 없음'));
   }
-  thumb.append(
-    createElement('span', 'chzzk-grid-badge chzzk-grid-badge-live chzzk-grid-dash-thumb-live', 'LIVE'),
-    createElement('span', 'chzzk-grid-dash-thumb-viewers', `시청자 ${NUMBER_FORMATTER.format(live.viewers || 0)}`),
-    createElement('span', 'chzzk-grid-dash-check', '✓'),
+  // 치지직처럼 왼쪽 위에 "LIVE 8,252명" 한 덩어리
+  const liveChip = createElement('span', 'chzzk-grid-dash-live-chip');
+  liveChip.append(
+    createElement('span', 'chzzk-grid-dash-live-label', 'LIVE'),
+    createElement('span', 'chzzk-grid-dash-live-viewers', `${NUMBER_FORMATTER.format(live.viewers || 0)}명`),
   );
+  thumb.append(liveChip, createElement('span', 'chzzk-grid-dash-check', '✓'));
   if (live.openedAt) {
     const elapsed = createElement('span', 'chzzk-grid-dash-thumb-elapsed', formatElapsed(live.openedAt));
     elapsed.title = `${formatStartTime(live.openedAt)} 방송 시작`;
@@ -303,21 +306,22 @@ function formatStartTime(openedAt) {
   return date.toDateString() === yesterday.toDateString() ? `어제 ${clock}` : `${DAY_FORMATTER.format(date)} ${clock}`;
 }
 
-/** 카드 아랫부분: 아바타·채널명·새 탭 버튼 + 방송 제목 + 카테고리·태그 */
+/** 카드 아랫부분 (치지직 방송 목록처럼): 왼쪽 아바타 / 오른쪽 방송 제목 · 채널명 · 카테고리 태그 (+ 마우스 올리면 알림 · 새 탭) */
 function createLiveInfo(live) {
   const info = createElement('div', 'chzzk-grid-dash-card-info');
-  const head = createElement('div', 'chzzk-grid-dash-card-head');
-  head.append(
-    createAvatar(live),
-    createElement('strong', 'chzzk-grid-dash-card-name', live.name),
+  const text = createElement('div', 'chzzk-grid-dash-card-text');
+  const title = createElement('p', 'chzzk-grid-dash-card-title', live.title || '(제목 없음)');
+  title.title = live.title || '';
+  const tags = createElement('div', 'chzzk-grid-dash-card-tags');
+  tags.append(...[live.category, ...(live.tags || []).slice(0, 2)].filter(Boolean)
+    .map((tag) => createElement('span', 'chzzk-grid-dash-tag', tag)));
+  text.append(title, createElement('strong', 'chzzk-grid-dash-card-name', live.name), tags);
+  const actions = createElement('div', 'chzzk-grid-dash-card-actions');
+  actions.append(
     createAlertButton(live),
     createButton('새 탭', '이 방송만 새 탭에서 열기', () => sendMessage({ type: 'OPEN_TABS', channelIds: [live.id] }), 'chzzk-grid-dash-icon-button'),
   );
-  const title = createElement('p', 'chzzk-grid-dash-card-title', live.title || '(제목 없음)');
-  title.title = live.title || '';
-  const tags = (live.tags || []).slice(0, 2).map((tag) => `#${tag}`);
-  const meta = createElement('p', 'chzzk-grid-dash-card-meta', [live.category, ...tags].filter(Boolean).join(' · '));
-  info.append(head, title, meta);
+  info.append(createAvatar(live), text, actions);
   return info;
 }
 

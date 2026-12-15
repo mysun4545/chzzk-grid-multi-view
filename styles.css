@@ -5,6 +5,7 @@
  * ========================================================= */
 
 /* ---------- ① 치지직 페이지 삽입 요소 ---------- */
+/* 폰트는 치지직과 같은 Pretendard (치지직 페이지가 이미 불러 둔 것을 씀, 확장 화면은 fonts.css로 불러옴) */
 
 .chzzk-grid-draggable {
   cursor: grab;
@@ -44,7 +45,7 @@
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.78);
   color: #00ffa3;
-  font: 700 16px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 700 16px/1.4 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   pointer-events: none;
 }
 
@@ -57,7 +58,7 @@
   box-sizing: border-box;
   border: 1px solid rgba(0, 255, 163, 0.35);
   background: #0b0d10;
-  font: 13px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 13px/1.4 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 .chzzk-grid-toolbar {
@@ -658,7 +659,7 @@
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.85);
   color: #00ffa3;
-  font: 600 14px/1.4 system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+  font: 600 14px/1.4 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   pointer-events: none;
 }
 
@@ -719,9 +720,10 @@ html.chzzk-grid-cell-mode video.chzzk-grid-cell-fill {
 
 body.chzzk-grid-panel {
   margin: 0;
+  letter-spacing: -0.3px;
   background: #0f1115;
   color: #e8eaed;
-  font: 13px/1.5 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 13px/1.5 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 .chzzk-grid-panel a {
@@ -1507,7 +1509,7 @@ body.chzzk-grid-panel {
 .chzzk-grid-hover-preview {
   z-index: 2147483000;
   box-sizing: border-box;
-  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   line-height: 1.4;
   text-align: left;
   pointer-events: auto;
@@ -3137,7 +3139,7 @@ body.chzzk-grid-panel-window {
   border-radius: 12px;
   background: #0c0e12;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
-  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   animation: chzzk-grid-float-in 0.18s ease-out;
 }
 
@@ -3367,7 +3369,7 @@ body.chzzk-grid-panel-float {
   margin: 0;
   border-radius: 6px;
   box-shadow: none;
-  font: 600 12px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 600 12px/1.4 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   text-decoration: none;
   opacity: 1;
 }
@@ -3392,7 +3394,7 @@ body.chzzk-grid-panel-float {
   min-width: 0;
   margin: 0;
   padding: 0;
-  font: 700 13px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 700 13px/1.4 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 /* ---------- 🎨 대시보드 꾸미기: 배경 색(테마) · 눈 내리기 (dashboard-decor.js) ---------- */
@@ -3693,7 +3695,7 @@ body.chzzk-grid-dash-light {
   background: rgba(12, 14, 18, 0.86);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   color: #e8eaed;
-  font: 12px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 12px/1.4 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   backdrop-filter: blur(6px);
   animation: chzzk-grid-vote-in 0.25s ease-out;
 }
@@ -3820,7 +3822,7 @@ body.chzzk-grid-dash-light {
   background: rgba(14, 15, 18, 0.94);
   box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 200, 87, 0.25);
   color: #e8eaed;
-  font: 13px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 13px/1.4 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   text-align: center;
   pointer-events: none;
   transform: translateX(-50%);
@@ -3977,4 +3979,704 @@ body.chzzk-grid-dash-light {
   color: #ffc857;
   font-size: 12px;
   font-weight: 600;
+}
+
+/* =========================================================
+ * 🖥️ 대시보드 치지직 스타일 (12/15)
+ * 치지직 방송 목록처럼: 상자 없는 카드 · 왼쪽 정렬 탭 · 짧은 제목 · 차분한 색
+ * 색은 변수로만 써서 꾸미기(배경 색 · 밝은 테마)에서 그대로 바뀜
+ * ========================================================= */
+
+/* 기본 색 (꾸미기 테마가 켜지면 .chzzk-grid-dash-themed 쪽 값이 이김) */
+:where(body.chzzk-grid-dash) {
+  --chzzk-grid-dash-bg: #141517;
+  --chzzk-grid-dash-text: #dfe2ea;
+  --chzzk-grid-dash-sub: #b6bcc9;
+  --chzzk-grid-dash-dim: #9da5b6;
+  --chzzk-grid-dash-surface: #1f2023;
+  --chzzk-grid-dash-raised: #2a2c30;
+  --chzzk-grid-dash-line: #2e3035;
+  --chzzk-grid-dash-strong: #fff;
+}
+
+body.chzzk-grid-dash-light {
+  --chzzk-grid-dash-strong: #111318;
+}
+
+body.chzzk-grid-dash {
+  background: var(--chzzk-grid-dash-bg);
+  color: var(--chzzk-grid-dash-text);
+}
+
+/* 머리줄: 로고 · 탭 · 버튼을 한 줄에 */
+.chzzk-grid-dash .chzzk-grid-dash-header {
+  padding: 0;
+  border-bottom: 1px solid var(--chzzk-grid-dash-line);
+  background: var(--chzzk-grid-dash-bg);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header-inner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: stretch;
+  column-gap: 36px;
+  height: 60px;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header .chzzk-grid-panel-title-row {
+  display: contents;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header .chzzk-grid-panel-title {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header .chzzk-grid-tabs {
+  grid-column: 2;
+  grid-row: 1;
+  gap: 28px;
+  max-width: none;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header .chzzk-grid-tab {
+  flex: none;
+  padding: 0;
+  border-bottom-width: 2px;
+  color: var(--chzzk-grid-dash-dim);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header .chzzk-grid-tab:hover {
+  color: var(--chzzk-grid-dash-text);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header .chzzk-grid-tab-active {
+  border-bottom-color: var(--chzzk-grid-dash-strong);
+  color: var(--chzzk-grid-dash-strong);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header-actions {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  gap: 2px;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header-actions .chzzk-grid-panel-button:not(.chzzk-grid-primary) {
+  border-color: transparent;
+  background: none;
+  color: var(--chzzk-grid-dash-dim);
+  font-size: 13px;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-header-actions .chzzk-grid-panel-button:not(.chzzk-grid-primary):hover {
+  background: var(--chzzk-grid-dash-raised);
+  color: var(--chzzk-grid-dash-text);
+}
+
+@media (max-width: 820px) {
+  .chzzk-grid-dash .chzzk-grid-dash-header-inner {
+    grid-template-columns: auto auto;
+    grid-template-rows: 52px 44px;
+    height: auto;
+  }
+
+  .chzzk-grid-dash .chzzk-grid-dash-header .chzzk-grid-tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .chzzk-grid-dash .chzzk-grid-dash-header-actions {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+/* 본문 */
+.chzzk-grid-dash .chzzk-grid-dash-main {
+  padding-top: 20px;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-heading {
+  margin: 36px 0 14px;
+  color: var(--chzzk-grid-dash-strong);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-heading .chzzk-grid-dash-muted {
+  margin-left: 4px;
+  color: var(--chzzk-grid-dash-dim);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-view > .chzzk-grid-dash-heading:first-child,
+.chzzk-grid-dash #combo-section:first-child .chzzk-grid-dash-heading {
+  margin-top: 8px;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-muted {
+  color: var(--chzzk-grid-dash-dim);
+}
+
+/* 버튼: 테두리만 있는 차분한 모양, 초록은 꼭 필요한 버튼만 */
+.chzzk-grid-dash .chzzk-grid-panel-button:not(.chzzk-grid-primary) {
+  border-color: var(--chzzk-grid-dash-line);
+  background: none;
+  color: var(--chzzk-grid-dash-text);
+}
+
+.chzzk-grid-dash .chzzk-grid-panel-button:not(.chzzk-grid-primary):hover {
+  border-color: var(--chzzk-grid-dash-line);
+  background: var(--chzzk-grid-dash-raised);
+}
+
+.chzzk-grid-dash .chzzk-grid-panel-button {
+  border-radius: 8px;
+}
+
+/* 검색창: 치지직처럼 둥근 알약 */
+.chzzk-grid-dash .chzzk-grid-dash-toolbar {
+  margin: 0 0 10px;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-toolbar .chzzk-grid-input {
+  height: 40px;
+  padding: 0 18px;
+  border-color: var(--chzzk-grid-dash-line);
+  border-radius: 20px;
+  background: none;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-toolbar .chzzk-grid-input:focus {
+  border-color: var(--chzzk-grid-dash-dim);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-toolbar .chzzk-grid-panel-button {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+}
+
+/* 라이브 카드: 상자 없이 썸네일 + 글자 */
+.chzzk-grid-dash .chzzk-grid-dash-cards {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 28px 16px;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-card,
+.chzzk-grid-dash .chzzk-grid-dash-card:hover {
+  overflow: visible;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  transform: none;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-thumb {
+  overflow: hidden;
+  border-radius: 8px;
+  background: #000;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-thumb img {
+  transition: transform 0.25s ease;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-card:hover .chzzk-grid-dash-thumb img {
+  transform: scale(1.04);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-card-selected .chzzk-grid-dash-thumb {
+  outline: 3px solid #00ffa3;
+  outline-offset: 2px;
+}
+
+.chzzk-grid-dash-live-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+}
+
+.chzzk-grid-dash-live-label {
+  padding: 0 5px;
+  background: #ff3b3b;
+  color: #fff;
+}
+
+.chzzk-grid-dash-live-viewers {
+  padding: 0 6px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-card-info {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 10px;
+  padding: 12px 0 0;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-card-info > .chzzk-grid-dash-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+
+.chzzk-grid-dash-card-text {
+  min-width: 0;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-card-title {
+  min-height: 0;
+  margin: 0;
+  color: var(--chzzk-grid-dash-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-card-name {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--chzzk-grid-dash-dim);
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chzzk-grid-dash-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 20px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.chzzk-grid-dash-tag {
+  padding: 0 5px;
+  border: 1px solid var(--chzzk-grid-dash-line);
+  border-radius: 4px;
+  color: var(--chzzk-grid-dash-dim);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+/* 알림 · 새 탭: 평소엔 숨기고 마우스를 올리면 (알림을 켠 채널은 늘 보임) */
+.chzzk-grid-dash-card-actions {
+  position: absolute;
+  top: 10px;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  padding-left: 12px;
+  background: var(--chzzk-grid-dash-bg);
+  box-shadow: -10px 0 10px var(--chzzk-grid-dash-bg);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.chzzk-grid-dash-card:hover .chzzk-grid-dash-card-actions,
+.chzzk-grid-dash-card:focus-within .chzzk-grid-dash-card-actions {
+  opacity: 1;
+}
+
+.chzzk-grid-dash-card-actions .chzzk-grid-dash-alert-on {
+  opacity: 1;
+}
+
+.chzzk-grid-dash-card-actions:has(.chzzk-grid-dash-alert-on) {
+  opacity: 1;
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-card-actions .chzzk-grid-panel-button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+/* 조합 · 저장한 조합 · 업적: 테두리 없는 낮은 상자 */
+.chzzk-grid-dash .chzzk-grid-dash-combo,
+.chzzk-grid-dash .chzzk-grid-dash-saved,
+.chzzk-grid-dash .chzzk-grid-dash-badge {
+  border: 0;
+  border-radius: 10px;
+  background: var(--chzzk-grid-dash-surface);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-badge-done {
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 87, 0.4);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-combo-avatars .chzzk-grid-dash-avatar {
+  box-shadow: 0 0 0 2px var(--chzzk-grid-dash-surface);
+}
+
+/* 칩(카테고리 · 필터 · 알림 채널): 둥근 테두리 */
+.chzzk-grid-dash .chzzk-grid-dash-chip {
+  border-color: var(--chzzk-grid-dash-line);
+  border-radius: 16px;
+  background: none;
+  color: var(--chzzk-grid-dash-text);
+}
+
+/* 빈 상태: 점선 상자 대신 가운데 회색 글자 */
+.chzzk-grid-dash .chzzk-grid-dash-empty {
+  padding: 36px 0;
+  border: 0;
+  color: var(--chzzk-grid-dash-dim);
+}
+
+/* 아래 선택 바 */
+.chzzk-grid-dash .chzzk-grid-dash-selection {
+  border: 1px solid var(--chzzk-grid-dash-line);
+  border-radius: 12px;
+  background: var(--chzzk-grid-dash-surface);
+}
+
+/* 창(꾸미기 · 백업 · 하이라이트 크게 보기)도 같은 색 */
+.chzzk-grid-dash .chzzk-grid-dash-lightbox {
+  border-color: var(--chzzk-grid-dash-line);
+  border-radius: 14px;
+  background: var(--chzzk-grid-dash-bg);
+  color: var(--chzzk-grid-dash-text);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-backup-card {
+  border-radius: 10px;
+  background: var(--chzzk-grid-dash-surface);
+}
+
+.chzzk-grid-dash .chzzk-grid-dash-heading,
+.chzzk-grid-dash .chzzk-grid-dash-backup h2 {
+  letter-spacing: -0.5px;
+}
+
+/* ---------- 🎨 패널 색 (panel-theme.js): 사이드 패널 · 미니 패널 배경 색 바꾸기 (12/15) ---------- */
+
+/* 키 안내 상자 (사이드 패널 · 대시보드) */
+.chzzk-grid-key-notice {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(0, 255, 163, 0.35);
+  border-radius: 8px;
+  background: rgba(0, 255, 163, 0.06);
+}
+
+.chzzk-grid-key-notice[hidden] {
+  display: none;
+}
+
+.chzzk-grid-key-notice strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.chzzk-grid-key-notice p {
+  margin: 0 0 10px;
+  opacity: 0.85;
+  font-size: 12px;
+}
+
+.chzzk-grid-key-notice-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.chzzk-grid-key-notice-actions .chzzk-grid-panel-button {
+  text-decoration: none;
+}
+
+.chzzk-grid-key-notice-wide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 4px;
+  padding: 14px 18px;
+}
+
+.chzzk-grid-key-notice-wide p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.chzzk-grid-key-notice-wide .chzzk-grid-panel-button {
+  flex: none;
+  text-decoration: none;
+}
+
+.chzzk-grid-key-notice a.chzzk-grid-primary {
+  color: #0b0d10;
+}
+
+.chzzk-grid-dash .chzzk-grid-key-notice-wide {
+  margin-bottom: 16px;
+}
+
+.chzzk-grid-welcome-key-note {
+  font-size: 14px !important;
+  opacity: 0.9;
+}
+
+/* 패널 색 고르기 카드 */
+.chzzk-grid-panel-swatches .chzzk-grid-dash-swatch {
+  height: 36px;
+}
+
+.chzzk-grid-panel-color-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chzzk-grid-panel-color-pick input {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* 고른 색(--chzzk-grid-pt-bg)에서 카드 · 선 색을 섞어 만듦 */
+body.chzzk-grid-panel-themed {
+  --chzzk-grid-pt-ink: #fff;
+  --chzzk-grid-pt-text: #e8eaed;
+  --chzzk-grid-pt-sub: #b4b8bf;
+  --chzzk-grid-pt-dim: #8a8f98;
+  --chzzk-grid-pt-surface: color-mix(in srgb, var(--chzzk-grid-pt-bg) 94%, var(--chzzk-grid-pt-ink));
+  --chzzk-grid-pt-raised: color-mix(in srgb, var(--chzzk-grid-pt-bg) 88%, var(--chzzk-grid-pt-ink));
+  --chzzk-grid-pt-line: color-mix(in srgb, var(--chzzk-grid-pt-bg) 84%, var(--chzzk-grid-pt-ink));
+  /* 미니 패널 규칙(chzzk-grid-panel-float)이 쓰는 변수도 같은 색으로 */
+  --chzzk-grid-page-bg: var(--chzzk-grid-pt-bg);
+  --chzzk-grid-page-surface: var(--chzzk-grid-pt-surface);
+  --chzzk-grid-page-raised: var(--chzzk-grid-pt-raised);
+  background: var(--chzzk-grid-pt-bg);
+  color: var(--chzzk-grid-pt-text);
+}
+
+body.chzzk-grid-panel-light {
+  --chzzk-grid-pt-ink: #000;
+  --chzzk-grid-pt-text: #1d2026;
+  --chzzk-grid-pt-sub: #3b4049;
+  --chzzk-grid-pt-dim: #5c626c;
+  --chzzk-grid-pt-surface: color-mix(in srgb, var(--chzzk-grid-pt-bg) 55%, #fff);
+  --chzzk-grid-pt-raised: color-mix(in srgb, var(--chzzk-grid-pt-bg) 90%, #000);
+  --chzzk-grid-pt-line: color-mix(in srgb, var(--chzzk-grid-pt-bg) 86%, #000);
+}
+
+body.chzzk-grid-panel-themed .chzzk-grid-panel-header {
+  border-color: var(--chzzk-grid-pt-line);
+  background: var(--chzzk-grid-pt-bg);
+}
+
+body.chzzk-grid-panel-themed .chzzk-grid-card,
+body.chzzk-grid-panel-themed .chzzk-grid-highlight,
+body.chzzk-grid-panel-themed .chzzk-grid-tool-card,
+body.chzzk-grid-panel-themed .chzzk-grid-input,
+body.chzzk-grid-panel-themed #search-input,
+body.chzzk-grid-panel-themed .chzzk-grid-tabs,
+body.chzzk-grid-panel-themed .chzzk-grid-preview,
+body.chzzk-grid-panel-themed .chzzk-grid-chart-tooltip,
+body.chzzk-grid-panel-themed .chzzk-grid-list-toolbar .chzzk-grid-panel-button {
+  border-color: var(--chzzk-grid-pt-line);
+  background-color: var(--chzzk-grid-pt-surface);
+}
+
+body.chzzk-grid-panel-themed .chzzk-grid-panel-button:not(.chzzk-grid-primary),
+body.chzzk-grid-panel-themed .chzzk-grid-report-stat,
+body.chzzk-grid-panel-themed .chzzk-grid-avatar,
+body.chzzk-grid-panel-themed .chzzk-grid-badge-off,
+body.chzzk-grid-panel-themed .chzzk-grid-badge-unknown,
+body.chzzk-grid-panel-themed .chzzk-grid-tag,
+body.chzzk-grid-panel-themed .chzzk-grid-switch span,
+body.chzzk-grid-panel-themed .chzzk-grid-tab-active {
+  border-color: var(--chzzk-grid-pt-line);
+  background-color: var(--chzzk-grid-pt-raised);
+}
+
+body.chzzk-grid-panel-themed .chzzk-grid-settings fieldset,
+body.chzzk-grid-panel-themed .chzzk-grid-card-thumbnail,
+body.chzzk-grid-panel-themed .chzzk-grid-card-actions,
+body.chzzk-grid-panel-themed .chzzk-grid-bars {
+  border-color: var(--chzzk-grid-pt-line);
+}
+
+body.chzzk-grid-panel-themed .chzzk-grid-card:hover,
+body.chzzk-grid-panel-themed .chzzk-grid-highlight:hover {
+  border-color: var(--chzzk-grid-pt-raised);
+}
+
+body.chzzk-grid-panel-themed::-webkit-scrollbar-thumb {
+  border-color: var(--chzzk-grid-pt-bg);
+  background: var(--chzzk-grid-pt-line);
+}
+
+/* 밝은 색: 글자를 진하게 (초록 버튼 · LIVE 표시는 그대로) */
+body.chzzk-grid-panel-light .chzzk-grid-panel-button:not(.chzzk-grid-primary),
+body.chzzk-grid-panel-light .chzzk-grid-card-actions .chzzk-grid-panel-button:not(.chzzk-grid-primary),
+body.chzzk-grid-panel-light .chzzk-grid-input,
+body.chzzk-grid-panel-light .chzzk-grid-card-title,
+body.chzzk-grid-panel-light .chzzk-grid-channel-name,
+body.chzzk-grid-panel-light .chzzk-grid-highlight-name,
+body.chzzk-grid-panel-light .chzzk-grid-empty-title,
+body.chzzk-grid-panel-light .chzzk-grid-tool-header h2,
+body.chzzk-grid-panel-light .chzzk-grid-keyword-chip,
+body.chzzk-grid-panel-light .chzzk-grid-report-stat strong,
+body.chzzk-grid-panel-light .chzzk-grid-bar-chart figcaption,
+body.chzzk-grid-panel-light .chzzk-grid-bar-axis .chzzk-grid-axis-strong,
+body.chzzk-grid-panel-light .chzzk-grid-chart-tooltip,
+body.chzzk-grid-panel-light .chzzk-grid-preview-title,
+body.chzzk-grid-panel-light .chzzk-grid-key-steps b,
+body.chzzk-grid-panel-light .chzzk-grid-avatar {
+  color: var(--chzzk-grid-pt-text);
+}
+
+body.chzzk-grid-panel-light .chzzk-grid-channel-title,
+body.chzzk-grid-panel-light .chzzk-grid-settings label,
+body.chzzk-grid-panel-light .chzzk-grid-achievement-desc {
+  color: var(--chzzk-grid-pt-sub);
+}
+
+body.chzzk-grid-panel-light .chzzk-grid-panel-title span,
+body.chzzk-grid-panel-light .chzzk-grid-tab,
+body.chzzk-grid-panel-light .chzzk-grid-status,
+body.chzzk-grid-panel-light .chzzk-grid-highlight-count,
+body.chzzk-grid-panel-light .chzzk-grid-card-meta,
+body.chzzk-grid-panel-light .chzzk-grid-card-date,
+body.chzzk-grid-panel-light .chzzk-grid-card-count,
+body.chzzk-grid-panel-light .chzzk-grid-channel-extra,
+body.chzzk-grid-panel-light .chzzk-grid-badge-off,
+body.chzzk-grid-panel-light .chzzk-grid-tag-source,
+body.chzzk-grid-panel-light .chzzk-grid-empty,
+body.chzzk-grid-panel-light .chzzk-grid-help,
+body.chzzk-grid-panel-light .chzzk-grid-keyword-remove,
+body.chzzk-grid-panel-light .chzzk-grid-report-empty,
+body.chzzk-grid-panel-light .chzzk-grid-report-label,
+body.chzzk-grid-panel-light .chzzk-grid-report-detail,
+body.chzzk-grid-panel-light .chzzk-grid-bar-axis span,
+body.chzzk-grid-panel-light .chzzk-grid-preview-note,
+body.chzzk-grid-panel-light .chzzk-grid-preview-extra,
+body.chzzk-grid-panel-light .chzzk-grid-channel:has(.chzzk-grid-badge-off) .chzzk-grid-channel-name {
+  color: var(--chzzk-grid-pt-dim);
+}
+
+body.chzzk-grid-panel-light .chzzk-grid-tab-active {
+  color: var(--chzzk-grid-pt-text);
+}
+
+body.chzzk-grid-panel-light .chzzk-grid-panel-title,
+body.chzzk-grid-panel-light a:not(.chzzk-grid-panel-button),
+body.chzzk-grid-panel-light .chzzk-grid-highlight-day,
+body.chzzk-grid-panel-light .chzzk-grid-layout-badge,
+body.chzzk-grid-panel-light .chzzk-grid-tag,
+body.chzzk-grid-panel-light .chzzk-grid-settings legend,
+body.chzzk-grid-panel-light .chzzk-grid-status[data-type="success"] {
+  color: #008a5a;
+}
+
+body.chzzk-grid-panel-light .chzzk-grid-status[data-type="warn"],
+body.chzzk-grid-panel-light .chzzk-grid-highlight-time,
+body.chzzk-grid-panel-light .chzzk-grid-badge-unknown,
+body.chzzk-grid-panel-light .chzzk-grid-achievement-summary,
+body.chzzk-grid-panel-light .chzzk-grid-achievement-label,
+body.chzzk-grid-panel-light .chzzk-grid-card-actions .chzzk-grid-fav-on.chzzk-grid-panel-button {
+  color: #a86b00;
+}
+
+body.chzzk-grid-panel-light .chzzk-grid-status[data-type="error"] {
+  color: #d63031;
+}
+
+body.chzzk-grid-panel-light .chzzk-grid-layout-badge {
+  background: rgba(0, 138, 90, 0.12);
+}
+
+/* 미니 패널 바깥 이름 줄: 밝은 색이면 글자 진하게 */
+.chzzk-grid-float.chzzk-grid-float-light {
+  --chzzk-grid-float-line: color-mix(in srgb, var(--chzzk-grid-float-bg) 86%, #000);
+  border-color: color-mix(in srgb, var(--chzzk-grid-float-bg) 80%, #000);
+}
+
+.chzzk-grid-float.chzzk-grid-float-light .chzzk-grid-float-title {
+  color: #1d2026;
+}
+
+.chzzk-grid-float.chzzk-grid-float-light .chzzk-grid-button {
+  color: #3b4049;
+}
+
+.chzzk-grid-float.chzzk-grid-float-light .chzzk-grid-button:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #1d2026;
+}
+
+/* ---------- 🎨 사용법 페이지도 대시보드 꾸미기 색 따라가기 (welcome-theme.js, 12/15) ---------- */
+.chzzk-grid-dash-themed .chzzk-grid-welcome-hero,
+.chzzk-grid-dash-themed .chzzk-grid-welcome-features article,
+.chzzk-grid-dash-themed .chzzk-grid-welcome-keys th,
+.chzzk-grid-dash-themed .chzzk-grid-welcome-keys td {
+  border-color: var(--chzzk-grid-dash-line);
+}
+
+.chzzk-grid-dash-themed .chzzk-grid-welcome-steps li,
+.chzzk-grid-dash-themed .chzzk-grid-welcome-keys {
+  background: var(--chzzk-grid-dash-surface);
+}
+
+.chzzk-grid-dash-themed .chzzk-grid-welcome-keys kbd {
+  border-color: var(--chzzk-grid-dash-line);
+  background: var(--chzzk-grid-dash-raised);
+}
+
+.chzzk-grid-dash-light .chzzk-grid-welcome-hero h1,
+.chzzk-grid-dash-light .chzzk-grid-welcome-steps strong,
+.chzzk-grid-dash-light .chzzk-grid-welcome-features strong,
+.chzzk-grid-dash-light .chzzk-grid-welcome-steps b,
+.chzzk-grid-dash-light .chzzk-grid-welcome-keys kbd,
+.chzzk-grid-dash-light .chzzk-grid-welcome-keys th {
+  color: var(--chzzk-grid-dash-text);
+}
+
+.chzzk-grid-dash-light .chzzk-grid-welcome-hero p,
+.chzzk-grid-dash-light .chzzk-grid-welcome-steps li,
+.chzzk-grid-dash-light .chzzk-grid-welcome-features article,
+.chzzk-grid-dash-light .chzzk-grid-welcome-keys td {
+  color: var(--chzzk-grid-dash-sub);
+}
+
+.chzzk-grid-dash-light .chzzk-grid-welcome-note {
+  color: var(--chzzk-grid-dash-dim);
+}
+
+.chzzk-grid-dash-light .chzzk-grid-welcome-steps li::before {
+  color: #008a5a;
+}
+
+.chzzk-grid-dash-light .chzzk-grid-welcome-hero b,
+.chzzk-grid-dash-light .chzzk-grid-welcome-note b {
+  color: var(--chzzk-grid-dash-text);
 }

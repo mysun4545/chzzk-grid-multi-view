@@ -14,6 +14,7 @@ if (!globalThis.chzzkGridFloat && window.top === window) {
   const FLOAT_PANEL_DEFAULT = { width: 380, height: 640 };
   const FLOAT_PANEL_MIN = { width: 320, height: 320 };
   const FLOAT_PANEL_MARGIN = 12;
+  const FLOAT_THEME_STORAGE_KEY = 'panelTheme'; // 도구 탭 "패널 색" (panel-theme.js가 저장)
   const FLOAT_PANEL_BAR_HEIGHT = 40;
   const floatState = { element: null, opening: false, saved: {} };
 
@@ -202,6 +203,27 @@ if (!globalThis.chzzkGridFloat && window.top === window) {
     }
   }
 
+  /** 사용자가 고른 패널 색을 바깥 카드(이름 줄)에도 입힙니다. 고른 색이 없으면 페이지 배경색을 따릅니다. */
+  function applyFloatTheme(theme) {
+    const panel = floatState.element;
+    if (!panel) return;
+    const hex = /^#[0-9a-f]{6}$/i.test(theme?.bg || '') ? theme.bg : '';
+    const background = hex || getPageBackgroundColor();
+    if (background) panel.style.setProperty('--chzzk-grid-float-bg', background);
+    else panel.style.removeProperty('--chzzk-grid-float-bg');
+    const [red, green, blue] = hex ? [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)) : [0, 0, 0];
+    panel.classList.toggle('chzzk-grid-float-light', (red * 299 + green * 587 + blue * 114) / 1000 > 150);
+  }
+
+  /** 저장된 패널 색을 읽어 적용합니다. */
+  async function loadFloatTheme() {
+    try {
+      applyFloatTheme((await chrome.storage.local.get(FLOAT_THEME_STORAGE_KEY))[FLOAT_THEME_STORAGE_KEY]);
+    } catch (error) {
+      applyFloatTheme(null);
+    }
+  }
+
   /** 미니 패널을 엽니다. (이미 열려 있으면 그대로) */
   async function openFloatPanel() {
     if (floatState.element || floatState.opening || !document.body) return;
@@ -212,6 +234,7 @@ if (!globalThis.chzzkGridFloat && window.top === window) {
     floatState.saved = saved;
     floatState.element = createFloatPanel(tokenResponse.token);
     document.body.appendChild(floatState.element);
+    loadFloatTheme();
     if (saved.collapsed) toggleFloatCollapse();
     placeFloatPanel(saved);
     saveFloatPanelState();
@@ -246,6 +269,9 @@ if (!globalThis.chzzkGridFloat && window.top === window) {
   }
 
   chrome.runtime.onMessage.addListener(handleFloatMessage);
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes[FLOAT_THEME_STORAGE_KEY]) applyFloatTheme(changes[FLOAT_THEME_STORAGE_KEY].newValue);
+  });
   window.addEventListener('resize', () => {
     if (floatState.element) placeFloatPanel(readFloatBounds(floatState.element));
   });
