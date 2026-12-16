@@ -6,6 +6,14 @@
 
 ## 🏠 설치하는 방법
 
+### 🎉 크롬 웹 스토어에서 설치 (추천)
+
+**[크롬 웹 스토어에서 치즈한판 설치하기](https://chromewebstore.google.com/detail/gllbglljobnmegbdhglhhkcedoglhaaj)** — 2026. 12. 16 공개. 스토어에서 "치즈한판"을 검색해도 나와요.
+
+설치한 다음 치지직 API 키만 넣으면 돼요 (아래 🔑 참고).
+
+### 직접 설치 (코드로)
+
 1. 이 페이지의 초록색 **Code** 버튼 → **Download ZIP** → 압축 풀기
 2. 크롬 주소창에 `chrome://extensions` → 오른쪽 위 **개발자 모드** 켜기
 3. **압축해제된 확장 프로그램 로드** → 압축 푼 폴더 선택
